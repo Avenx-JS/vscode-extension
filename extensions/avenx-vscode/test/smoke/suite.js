@@ -71,7 +71,31 @@ async function run() {
     'The state key "count" is not offered as a completion.',
   );
 
+  await renamedSettingsStillWork(uri);
+
   console.log(`Avenx smoke test passed (${serverInfo.name} ${serverInfo.version}).`);
+}
+
+/**
+ * A workspace that only sets the old `avenx.enableDiagnostics` keeps working
+ * (#23): the server, which knows only the new names, turns its diagnostics
+ * off without a restart, and the new name wins once it is set.
+ */
+async function renamedSettingsStillWork(uri) {
+  const config = () => vscode.workspace.getConfiguration('avenx');
+  const shown = () => vscode.languages.getDiagnostics(uri).some((diagnostic) => /missing/.test(diagnostic.message));
+  const target = vscode.ConfigurationTarget.Workspace;
+
+  try {
+    await config().update('enableDiagnostics', false, target);
+    await waitFor('the diagnostics to go away with avenx.enableDiagnostics: false', () => !shown());
+
+    await config().update('diagnostics.enable', true, target);
+    await waitFor('the diagnostics to come back with avenx.diagnostics.enable: true', shown);
+  } finally {
+    await config().update('enableDiagnostics', undefined, target);
+    await config().update('diagnostics.enable', undefined, target);
+  }
 }
 
 module.exports = { run };
