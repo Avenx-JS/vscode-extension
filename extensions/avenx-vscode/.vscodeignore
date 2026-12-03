@@ -1,4 +1,12 @@
 .vscode/**
+.vscode-test/**
 test/**
 *.log
 .gitignore
+**/*.map
+**/*.d.ts
+node_modules/**/test/**
+node_modules/**/docs/**
+node_modules/@vscode/test-electron/**
+node_modules/vscode-textmate/**
+node_modules/vscode-oniguruma/**

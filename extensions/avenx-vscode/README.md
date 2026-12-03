@@ -1,169 +1,161 @@
-# Avenx VS Code Extension
+# Avenx for VS Code
 
-Official Visual Studio Code extension for Avenx.
+Official Visual Studio Code extension for [Avenx-JS](https://github.com/Avenx-JS/avenx-js).
 
-The extension provides Avenx-aware syntax highlighting, snippets, and save-time diagnostics for Avenx source files.
+The extension starts the [Avenx language server](https://github.com/Avenx-JS/language-server) and adds syntax
+highlighting, snippets and file icons for Avenx files.
 
 ## Features
 
-### Template syntax highlighting
+From the language server, as you type:
 
-Avenx component templates are highlighted inside:
+- **Diagnostics** from the Avenx compiler (`AVX_*` codes), accessibility checks and component tag naming.
+- **Completion** of state keys, computed values, actions, components, compiler tags and attributes.
+- **Hover, go to definition, find references and rename** for template symbols, components and style blocks.
+- **Outline, folding and smart selection**, and **semantic highlighting**.
+- **Formatting** with Prettier and the avenx-core plugin.
+- **Code actions:** quick fixes for common diagnostics, extract into `<computed>`, extract a component.
 
-```js
-static template = `
-  ...
-`;
+Without the server:
 
-The extension provides HTML syntax highlighting together with Avenx-specific syntax for:
+- **Syntax highlighting** of templates (`{{ }}`, `{{{ }}}`, `<@…>` compiler tags, `data-ax-*`, `@event`) and of
+  `<@css>` / `<@global>` blocks.
+- **Snippets** (see below).
+- **Save-time diagnostics** from the project's `avenx check`, used only while the language server is not running
+  (see [When the server does not start](#when-the-server-does-not-start)).
 
-{{ expression }}
-{{{ expression }}}
-<@...> compiler tags
-data-ax-* attributes
-@event bindings
+## Supported files
 
-Unescaped {{{ ... }}} expressions receive a distinct syntax scope so they can be visually differentiated from normal escaped interpolations.
+`*.component.js`, `*.page.js`, `*.bridge.js`, `*.guard.js`, `*.component.css` and `*.page.css` use the Avenx
+language. The language server also reads `avenx.config.json`.
 
-CSS highlighting
+You don't need a `files.associations` entry for these files.
 
-CSS syntax highlighting is provided inside:
+## Requirements
 
-<@css>
-  .button {
-    color: red;
-  }
-</@css>
+- VS Code 1.91 or later.
+- An Avenx project, i.e. a folder with an `avenx.config.json`.
 
-<@global>
-  body {
-    margin: 0;
-  }
-</@global>
-Snippets
+The language server comes with the extension and runs on VS Code's own Node.js. It analyses the project with the
+project's `avenx-core` from `node_modules` when that version is supported. Otherwise it uses the `avenx-core` it
+brings along. The status bar shows which one is in use.
 
-The extension provides snippets for common Avenx constructs.
+## Workspace trust
 
-Available prefixes include:
+Loading the project's `avenx-core` and running `avenx check` both run code from the workspace. In Restricted Mode:
 
-Prefix	Description
-avx-component	Create an Avenx component
-avx-page	Create an Avenx page
-avx-bridge	Create an Avenx bridge
-avx-guard	Create an Avenx guard
-avx-if	Insert a compiler conditional
-avx-for	Insert a compiler loop
-avx-suspense	Insert a suspense block
-avx-error	Insert an error boundary
-avx-deadlock	Insert a deadlock block
-avx-defer	Insert a defer block
-avx-interpolation	Insert an escaped interpolation
-avx-unescaped	Insert an unescaped interpolation
-avx-data	Insert a data-ax-* attribute
-avx-event	Insert an Avenx event binding
-avx-css	Insert a <@css> block
-avx-global	Insert a <@global> block
-Supported files
+- the language server uses its bundled `avenx-core`;
+- `avenx check` never runs;
+- everything else works.
 
-The extension registers the Avenx language for:
+When you trust the workspace, the server restarts and switches to the project's `avenx-core`.
 
-*.component.js
-*.page.js
-*.bridge.js
-*.guard.js
-*.component.css
-Diagnostics
+## Commands
 
-Avenx diagnostics run when an Avenx file is saved.
+| Command                           | What it does                                                    |
+| --------------------------------- | --------------------------------------------------------------- |
+| **Avenx: Restart Language Server** | Stops and starts the server, e.g. after updating `avenx-core`. |
+| **Avenx: Show Output**             | Opens the "Avenx Language Server" output.                       |
+| **Avenx: Show Server Version**     | Shows the server version and the `avenx-core` in use.           |
 
-The extension invokes the project's existing Avenx CLI check command and displays the resulting validation findings directly in the VS Code editor.
+Clicking the Avenx status bar item opens the output too.
 
-Diagnostics use the existing Avenx error codes, including AVX_* codes where provided by the compiler.
+## Settings
 
-Validation is intentionally not performed on every keystroke.
+| Setting                              | Default     | Description                                                                                      |
+| ------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------ |
+| `avenx.diagnostics.enable`           | `true`      | Show Avenx diagnostics.                                                                          |
+| `avenx.diagnostics.debounceMs`       | `150`       | Milliseconds to wait after the last change before diagnostics are computed.                      |
+| `avenx.diagnostics.accessibility`    | `true`      | Report accessibility problems (`AVX_W65`…`AVX_W75`).                                             |
+| `avenx.diagnostics.componentTagNaming` | `true`    | Report component tags in the wrong casing.                                                       |
+| `avenx.completion.snippets`          | `true`      | Offer snippet completions from the language server.                                              |
+| `avenx.format.enable`                | `true`      | Format Avenx files with Prettier and the avenx-core plugin.                                      |
+| `avenx.coreResolution`               | `workspace` | `workspace`: the project's `avenx-core` when supported; `bundled`: always the server's own.      |
+| `avenx.server.logLevel`              | `info`      | `error`, `warn`, `info` or `debug`.                                                              |
+| `avenx.trace.server`                 | `off`       | Traces the messages between VS Code and the server (`off`, `messages`, `compact`, `verbose`).    |
 
-Requirements
-Visual Studio Code 1.85 or later
-Node.js 18 or later
-An Avenx project with the Avenx CLI available
+Changing `avenx.coreResolution` or `avenx.server.logLevel` restarts the server.
 
-For projects using the repository itself, the extension can use:
+To format on save with this extension:
 
-bin/avenx.js
-
-For installed projects, it can use the Avenx CLI from:
-
-node_modules/avenx-core/bin/avenx.js
-Configuration
-
-The extension provides the following settings.
-
-avenx.enableDiagnostics
-
-Enable or disable save-time Avenx diagnostics.
-
-Default:
-
-true
-
-Example:
-
+```json
 {
-  "avenx.enableDiagnostics": true
+  "[avenx]": {
+    "editor.defaultFormatter": "avenx-js.avenx",
+    "editor.formatOnSave": true
+  }
 }
-avenx.diagnosticDelay
+```
 
-Controls the delay, in milliseconds, before diagnostics are started after saving a file.
+### Renamed settings
 
-Default:
+Version 0.2.0 renamed two settings. The old names still work and show a deprecation hint:
 
-150
+| Old                       | New                            |
+| ------------------------- | ------------------------------ |
+| `avenx.enableDiagnostics` | `avenx.diagnostics.enable`     |
+| `avenx.diagnosticDelay`   | `avenx.diagnostics.debounceMs` |
 
-Example:
+When both are set, the new name wins.
 
-{
-  "avenx.diagnosticDelay": 250
-}
-Project setup
+## When the server does not start
 
-Open an Avenx project as the VS Code workspace root.
+If the language server cannot start, the status bar item turns yellow and its tooltip says why. **Avenx: Show Output**
+has the details.
 
-The extension looks for the Avenx CLI in the project's installed dependencies and in the repository's bin/avenx.js.
+Highlighting and snippets keep working. In a trusted workspace, saving an Avenx file then runs the project's
+`avenx check --json` and shows its findings. The CLI is looked up in `node_modules/avenx-core/bin/avenx.js`,
+`node_modules/@avenx-js/core/bin/avenx.js` and `bin/avenx.js`.
 
-No language server is required.
+As soon as the server runs, it takes over diagnostics and the save-time check stops, so no diagnostic shows up twice.
 
-avenx init
+## Snippets
 
-Projects generated or initialized by Avenx can continue using the existing VS Code configuration templates.
+| Prefix              | Inserts                         |
+| ------------------- | ------------------------------- |
+| `avx-component`     | An Avenx component              |
+| `avx-page`          | An Avenx page                   |
+| `avx-bridge`        | An Avenx bridge                 |
+| `avx-guard`         | An Avenx guard                  |
+| `avx-if`            | A conditional compiler tag      |
+| `avx-for`           | A loop compiler tag             |
+| `avx-suspense`      | A suspense block                |
+| `avx-error`         | An error boundary               |
+| `avx-deadlock`      | A deadlock block                |
+| `avx-defer`         | A defer block                   |
+| `avx-interpolation` | An escaped interpolation        |
+| `avx-unescaped`     | An unescaped interpolation      |
+| `avx-data`          | A `data-ax-*` attribute         |
+| `avx-event`         | An event binding                |
+| `avx-css`           | A scoped `<@css>` block         |
+| `avx-global`        | A `<@global>` block             |
 
-The extension provides the language support and diagnostics directly, while the project's existing VS Code settings can remain in place.
+## Development
 
-Development
+```bash
+cd extensions/avenx-vscode
+npm install --install-links
+npm test              # grammar tests
+npm run test:smoke    # starts VS Code with the extension and checks the language server (downloads VS Code once)
+npm run package       # builds the .vsix (needs @vscode/vsce)
+```
 
-The extension source is located at:
+The language server is a regular dependency (`avenx-language-server`) and is not bundled: it ships in the `.vsix`
+under `node_modules`. Press F5 in VS Code with the extension folder open to run an Extension Development Host. The
+`debug` launch starts the server with `--inspect=6010`.
 
-extensions/avenx-vscode/
+Layout:
 
-The main files are:
+| Path                      | Contents                                                     |
+| ------------------------- | ------------------------------------------------------------ |
+| `extension.js`            | Activation, commands, restarts, hand-over to the CLI fallback |
+| `src/client.js`           | The language client (node IPC)                               |
+| `src/status.js`           | The status bar item (`avenx/status`)                         |
+| `src/settings.js`         | Settings, including the renamed ones                         |
+| `src/cliDiagnostics.js`   | Save-time `avenx check` diagnostics (fallback)               |
+| `syntaxes/`, `snippets/`  | Grammar and snippets                                         |
+| `test/`                   | Grammar tests and the smoke test                             |
 
-package.json
-language-configuration.json
-extension.js
-syntaxes/avenx.tmLanguage.json
-snippets/avenx.code-snippets
-README.md
-
-The extension is intentionally isolated from the browser/runtime build.
-
-License
+## License
 
 MIT
-
-
-Save it as:
-
-`extensions/avenx-vscode/README.md`
-
-Then **Commit changes**.
-
-After that, we still need to update the existing CLI diagnostics so the extension receives the actual `line` and `co

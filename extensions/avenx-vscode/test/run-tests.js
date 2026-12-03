@@ -46,7 +46,18 @@ function testGrammarStructure() {
 }
 
 function testAvenxPatterns() {
-  const grammarText = fs.readFileSync(grammarPath, 'utf8');
+  // The regexes and includes as the grammar engine sees them: the raw JSON
+  // text escapes every backslash a second time.
+  const strings = [];
+  const collect = (value) => {
+    if (typeof value === 'string') {
+      strings.push(value);
+    } else if (value && typeof value === 'object') {
+      Object.values(value).forEach(collect);
+    }
+  };
+  collect(JSON.parse(fs.readFileSync(grammarPath, 'utf8')));
+  const grammarText = strings.join('\n');
 
   const requiredPatterns = [
     '\\{\\{\\{',
@@ -94,7 +105,12 @@ async function loadGrammar() {
         );
       }
 
-      return null;
+      // VS Code ships the JavaScript, CSS and HTML grammars; stand-ins
+      // here, since rules that include a missing grammar never match.
+      return vscodeTextmate.parseRawGrammar(
+        JSON.stringify({ scopeName, patterns: [] }),
+        `${scopeName}.json`,
+      );
     },
   });
 
@@ -108,7 +124,7 @@ async function testTokenization() {
     'static template = `',
     '<div data-ax-id="card" @click={handleClick}>',
     '  <span>{{ title }}</span>',
-    '  <span>{{{ html }}</span>',
+    '  <span>{{{ html }}}</span>',
     '  <@for item in items>',
     '    <div>{{ item }}</div>',
     '  </@for>',

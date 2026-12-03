@@ -1,16 +1,17 @@
 {
   "name": "avenx",
   "displayName": "Avenx",
-  "description": "Official VS Code extension for Avenx with template syntax highlighting, snippets, and save-time diagnostics.",
-  "version": "0.1.0",
+  "description": "Official VS Code extension for Avenx: the Avenx language server (diagnostics, completion, hover, navigation, rename, formatting, code actions), template syntax highlighting and snippets.",
+  "version": "0.2.0",
   "publisher": "avenx-js",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Avenx-JS/avenx-js.git"
+    "url": "https://github.com/Avenx-JS/vscode-extension.git",
+    "directory": "extensions/avenx-vscode"
   },
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.91.0"
   },
   "categories": [
     "Programming Languages",
@@ -24,10 +25,14 @@
     "html",
     "css",
     "syntax highlighting",
-    "diagnostics"
+    "diagnostics",
+    "language server",
+    "lsp"
   ],
   "activationEvents": [
-    "onLanguage:avenx"
+    "onLanguage:avenx",
+    "workspaceContains:**/avenx.config.json",
+    "workspaceContains:**/*.page.css"
   ],
   "main": "./extension.js",
   "contributes": {
@@ -43,9 +48,14 @@
           ".page.js",
           ".bridge.js",
           ".guard.js",
-          ".component.css"
+          ".component.css",
+          ".page.css"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/avenx-light.svg",
+          "dark": "./icons/avenx-dark.svg"
+        }
       }
     ],
     "grammars": [
@@ -65,27 +75,230 @@
         "path": "./snippets/avenx.code-snippets"
       }
     ],
+    "semanticTokenTypes": [
+      {
+        "id": "stateKey",
+        "superType": "property",
+        "description": "A state key of an Avenx component."
+      },
+      {
+        "id": "computed",
+        "superType": "property",
+        "description": "A computed value of an Avenx component."
+      },
+      {
+        "id": "action",
+        "superType": "method",
+        "description": "An action of an Avenx component."
+      },
+      {
+        "id": "resource",
+        "superType": "property",
+        "description": "A resource of an Avenx component."
+      },
+      {
+        "id": "loopVariable",
+        "superType": "parameter",
+        "description": "The variable of an Avenx <@for> loop."
+      },
+      {
+        "id": "component",
+        "superType": "class",
+        "description": "An Avenx component tag."
+      },
+      {
+        "id": "controlFlow",
+        "superType": "keyword",
+        "description": "An Avenx control-flow block (@if, @for, ...)."
+      },
+      {
+        "id": "styleBlock",
+        "superType": "class",
+        "description": "A style block of an Avenx stylesheet."
+      },
+      {
+        "id": "directive",
+        "superType": "decorator",
+        "description": "An Avenx directive (@css, data-ax-*)."
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "avenx",
+        "scopes": {
+          "stateKey": [
+            "variable.other.property.state.avenx"
+          ],
+          "computed": [
+            "variable.other.constant.property.computed.avenx"
+          ],
+          "action": [
+            "entity.name.function.action.avenx"
+          ],
+          "resource": [
+            "variable.other.property.resource.avenx"
+          ],
+          "loopVariable": [
+            "variable.parameter.loop.avenx"
+          ],
+          "component": [
+            "support.class.component.avenx"
+          ],
+          "component.defaultLibrary": [
+            "support.class.component.builtin.avenx"
+          ],
+          "controlFlow": [
+            "keyword.control.compiler.avenx"
+          ],
+          "styleBlock": [
+            "entity.other.attribute-name.class.css.avenx"
+          ],
+          "directive": [
+            "entity.other.attribute-name.data.avenx"
+          ]
+        }
+      }
+    ],
     "configuration": {
       "title": "Avenx",
       "properties": {
+        "avenx.diagnostics.enable": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Show Avenx diagnostics: from the language server while you type, or from `avenx check` on save when the server is not running. Replaces `#avenx.enableDiagnostics#`."
+        },
+        "avenx.diagnostics.debounceMs": {
+          "type": "number",
+          "default": 150,
+          "minimum": 0,
+          "scope": "resource",
+          "markdownDescription": "Milliseconds to wait after the last change before Avenx diagnostics are computed. Replaces `#avenx.diagnosticDelay#`."
+        },
+        "avenx.diagnostics.accessibility": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Report accessibility problems (`AVX_W65`…`AVX_W75`) on the exact element."
+        },
+        "avenx.diagnostics.componentTagNaming": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Report component tags in the wrong casing (`<userCard>` for `user-card.component.js`)."
+        },
+        "avenx.completion.snippets": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Offer snippet completions (control-flow blocks, component skeletons) from the language server."
+        },
+        "avenx.format.enable": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Format Avenx files with Prettier and the avenx-core plugin. Set `editor.defaultFormatter` for `[avenx]` to use it on save."
+        },
+        "avenx.coreResolution": {
+          "type": "string",
+          "enum": [
+            "workspace",
+            "bundled"
+          ],
+          "enumDescriptions": [
+            "Use the project's avenx-core from node_modules when it is supported, else the bundled one.",
+            "Always use the avenx-core bundled with the language server."
+          ],
+          "default": "workspace",
+          "scope": "window",
+          "markdownDescription": "Which avenx-core the language server analyses projects with. In Restricted Mode the bundled one is always used. Changing it restarts the server."
+        },
+        "avenx.server.logLevel": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warn",
+            "info",
+            "debug"
+          ],
+          "default": "info",
+          "scope": "window",
+          "description": "How much the language server logs to the \"Avenx Language Server\" output. Changing it restarts the server."
+        },
+        "avenx.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "compact",
+            "verbose"
+          ],
+          "default": "off",
+          "scope": "window",
+          "description": "Traces the communication between VS Code and the Avenx language server."
+        },
         "avenx.enableDiagnostics": {
           "type": "boolean",
           "default": true,
-          "description": "Run Avenx template validation and show diagnostics when an Avenx file is saved."
+          "scope": "resource",
+          "markdownDeprecationMessage": "Use `#avenx.diagnostics.enable#` instead.",
+          "description": "Deprecated: use avenx.diagnostics.enable."
         },
         "avenx.diagnosticDelay": {
           "type": "number",
           "default": 150,
           "minimum": 0,
-          "description": "Delay in milliseconds before running Avenx diagnostics after saving a file."
+          "scope": "resource",
+          "markdownDeprecationMessage": "Use `#avenx.diagnostics.debounceMs#` instead.",
+          "description": "Deprecated: use avenx.diagnostics.debounceMs."
         }
       }
-    }
+    },
+    "commands": [
+      {
+        "command": "avenx.restartServer",
+        "title": "Restart Language Server",
+        "category": "Avenx"
+      },
+      {
+        "command": "avenx.showOutput",
+        "title": "Show Output",
+        "category": "Avenx"
+      },
+      {
+        "command": "avenx.showServerVersion",
+        "title": "Show Server Version",
+        "category": "Avenx"
+      }
+    ]
   },
   "scripts": {
-    "test": "node test/run-tests.js"
+    "test": "node test/run-tests.js",
+    "test:smoke": "node test/smoke/run.js",
+    "package": "vsce package"
+  },
+  "bugs": {
+    "url": "https://github.com/Avenx-JS/vscode-extension/issues"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In Restricted Mode the language server uses its bundled avenx-core instead of the project's, and avenx check never runs.",
+      "restrictedConfigurations": [
+        "avenx.coreResolution"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "Only open untitled Avenx files get language features in virtual workspaces."
+    }
+  },
+  "dependencies": {
+    "avenx-language-server": "file:../../../language-server/packages/server",
+    "vscode-languageclient": "11.0.1"
   },
   "devDependencies": {
+    "@vscode/test-electron": "^2.5.2",
     "vscode-textmate": "^9.2.0",
     "vscode-oniguruma": "^2.0.1"
   }
