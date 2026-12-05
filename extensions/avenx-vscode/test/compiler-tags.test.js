@@ -9,14 +9,19 @@ const grammarPath = path.join(
   'avenx.tmLanguage.json',
 );
 
-const componentParserPath = path.resolve(
-  extensionRoot,
-  '..',
-  '..',
-  'lib',
-  'compiler',
-  'ComponentParser.js',
-);
+/*
+ * The ComponentParser of the avenx-core the language server bundles
+ * (installed with it into node_modules), or of an avenx-js checkout the
+ * extension sits in.
+ */
+const componentParserCandidates = [
+  path.join(extensionRoot, 'node_modules', 'avenx-core'),
+  path.join(extensionRoot, 'node_modules', 'avenx-language-server', 'node_modules', 'avenx-core'),
+  path.resolve(extensionRoot, '..', '..'),
+].map((dir) => path.join(dir, 'lib', 'compiler', 'ComponentParser.js'));
+
+const componentParserPath =
+  componentParserCandidates.find((candidate) => fs.existsSync(candidate)) ?? componentParserCandidates[0];
 
 function readJson(filePath) {
   return JSON.parse(
@@ -160,7 +165,8 @@ function testKnownCompilerTagSyntax() {
 
   assert.match(
     grammarText,
-    /<@\/?\[A-Za-z\]\[A-Za-z0-9:_-\]\*/,
+    // The grammar's own regex, literally: <@/?[A-Za-z][A-Za-z0-9:_-]*
+    /<@\/\?\[A-Za-z\]\[A-Za-z0-9:_-\]\*/,
     'Grammar must retain generic opening and closing compiler-tag matching.',
   );
 }

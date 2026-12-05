@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Grammar tests and the @vscode/test-electron smoke test: the extension
+  # activates, the language server starts and a fixture diagnostic arrives.
+  test:
+    name: Grammar + smoke test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      # The extension depends on the server as a sibling checkout
+      # (file:../../../language-server/packages/server).
+      - name: Checkout the extension
+        uses: actions/checkout@v4
+        with:
+          path: vscode-extension
+
+      - name: Checkout the language server
+        uses: actions/checkout@v4
+        with:
+          repository: Avenx-JS/language-server
+          path: language-server
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install the extension's dependencies
+        working-directory: vscode-extension/extensions/avenx-vscode
+        run: npm install --install-links
+
+      - name: Grammar tests
+        working-directory: vscode-extension/extensions/avenx-vscode
+        run: npm test
+
+      - name: Cache VS Code
+        uses: actions/cache@v4
+        with:
+          path: vscode-extension/extensions/avenx-vscode/.vscode-test/vscode-*
+          key: vscode-${{ runner.os }}-${{ hashFiles('vscode-extension/extensions/avenx-vscode/package.json') }}
+
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        working-directory: vscode-extension/extensions/avenx-vscode
+        run: xvfb-run -a npm run test:smoke
+
+      - name: Smoke test
+        if: runner.os != 'Linux'
+        working-directory: vscode-extension/extensions/avenx-vscode
+        run: npm run test:smoke
