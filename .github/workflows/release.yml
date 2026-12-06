@@ -1,0 +1,209 @@
+# Publishes the extension to the VS Code Marketplace and Open VSX when a
+# version tag is pushed (v0.2.0; an odd minor such as v0.3.0 is a VS Code
+# pre-release), with the server version pinned in package.json
+# (avenx.languageServer), then creates the GitHub release: the CHANGELOG
+# section, the merged pull requests (.github/release.yml) and the .vsix.
+#
+# VSCE_PAT and OVSX_PAT live only in the "marketplace" environment, whose
+# required reviewers approve each publish. See "Releasing" in
+# extensions/avenx-vscode/README.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: extensions/avenx-vscode
+
+jobs:
+  check:
+    name: Check the release
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      server-version: ${{ steps.check.outputs.server-version }}
+      pre-release: ${{ steps.check.outputs.pre-release }}
+
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check that the tag is on master
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::$GITHUB_REF_NAME is not on master."
+            exit 1
+          fi
+
+      - name: Check version, server pin, CHANGELOG and compatibility matrix
+        id: check
+        run: node scripts/release.js check "$GITHUB_REF_NAME" --github-output
+
+      - name: Check that the pinned server is on npm
+        env:
+          SERVER_VERSION: ${{ steps.check.outputs.server-version }}
+        run: |
+          if ! npm view "avenx-language-server@$SERVER_VERSION" version >/dev/null 2>&1; then
+            echo "::error::avenx-language-server@$SERVER_VERSION is not on npm. Release the server first."
+            exit 1
+          fi
+
+  # Tests the extension with the server it will ship, then packages it once;
+  # the same .vsix goes to both registries and the GitHub release.
+  package:
+    name: Test + package
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      SERVER_VERSION: ${{ needs.check.outputs.server-version }}
+      PRE_RELEASE: ${{ needs.check.outputs.pre-release }}
+
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Replaces the development dependency on the sibling checkout.
+      - name: Install the pinned server from npm
+        run: |
+          npm pkg set "dependencies.avenx-language-server=$SERVER_VERSION"
+          npm install --no-audit --no-fund
+          installed="$(node -p "require('avenx-language-server/package.json').version")"
+          if [ "$installed" != "$SERVER_VERSION" ]; then
+            echo "::error::Installed avenx-language-server $installed, expected $SERVER_VERSION."
+            exit 1
+          fi
+
+      - name: Grammar and release tests
+        run: npm test
+
+      - name: Smoke test
+        run: xvfb-run -a npm run test:smoke
+
+      - name: Package
+        run: |
+          flags=()
+          if [ "$PRE_RELEASE" = "true" ]; then
+            flags+=(--pre-release)
+          fi
+          npx --yes @vscode/vsce@3 package "${flags[@]}" --out "avenx-$VERSION.vsix"
+
+      - name: Upload the .vsix
+        uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: extensions/avenx-vscode/avenx-${{ needs.check.outputs.version }}.vsix
+          if-no-files-found: error
+
+  publish:
+    name: Publish to the Marketplace and Open VSX
+    needs: [check, package]
+    runs-on: ubuntu-latest
+    # Required reviewers approve here; the tokens are secrets of this
+    # environment only.
+    environment:
+      name: marketplace
+      url: https://marketplace.visualstudio.com/items?itemName=avenx-js.avenx
+    defaults:
+      run:
+        working-directory: .
+    env:
+      VSIX: avenx-${{ needs.check.outputs.version }}.vsix
+
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download the .vsix
+        uses: actions/download-artifact@v4
+        with:
+          name: vsix
+
+      # The .vsix says whether it is a pre-release (vsce package --pre-release).
+      # --skip-duplicate: a re-run after a partial publish must not fail.
+      - name: Publish to the VS Code Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: npx --yes @vscode/vsce@3 publish --packagePath "$VSIX" --skip-duplicate
+
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: npx --yes ovsx@0 publish "$VSIX" --skip-duplicate
+
+  github-release:
+    name: GitHub release
+    needs: [check, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download the .vsix
+        uses: actions/download-artifact@v4
+        with:
+          name: vsix
+          path: ${{ runner.temp }}/vsix
+
+      - name: Write the release notes from CHANGELOG.md
+        run: node scripts/release.js check "$GITHUB_REF_NAME" --notes "$RUNNER_TEMP/notes.md"
+
+      # --generate-notes appends the merged pull requests since the previous
+      # release, grouped by .github/release.yml.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRE_RELEASE: ${{ needs.check.outputs.pre-release }}
+          SERVER_VERSION: ${{ needs.check.outputs.server-version }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "The release $GITHUB_REF_NAME exists already."
+            exit 0
+          fi
+          flags=()
+          if [ "$PRE_RELEASE" = "true" ]; then
+            flags+=(--prerelease --latest=false)
+          fi
+          {
+            echo "Ships avenx-language-server $SERVER_VERSION."
+            echo
+            cat "$RUNNER_TEMP/notes.md"
+          } > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/vsix/*.vsix \
+            --verify-tag \
+            --title "Avenx for VS Code $GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --generate-notes \
+            "${flags[@]}"

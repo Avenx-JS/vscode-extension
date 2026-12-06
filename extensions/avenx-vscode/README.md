@@ -40,6 +40,18 @@ The language server comes with the extension and runs on VS Code's own Node.js. 
 project's `avenx-core` from `node_modules` when that version is supported. Otherwise it uses the `avenx-core` it
 brings along. The status bar shows which one is in use.
 
+## Compatibility
+
+Each release ships one version of `avenx-language-server`. Which `avenx-core` versions that server supports is in the
+[server's compatibility matrix](https://github.com/Avenx-JS/language-server#compatibility).
+
+| Extension             | avenx-language-server |
+| --------------------- | --------------------- |
+| `master` (unreleased) | `0.1.0`               |
+
+Versions with an odd minor (0.3.x) are pre-releases: install them with **Switch to Pre-Release Version** on the
+extension page. They may ship a server pre-release, for testing with `avenx-core` release candidates.
+
 ## Workspace trust
 
 Loading the project's `avenx-core` and running `avenx check` both run code from the workspace. In Restricted Mode:
@@ -154,7 +166,37 @@ Layout:
 | `src/settings.js`         | Settings, including the renamed ones                         |
 | `src/cliDiagnostics.js`   | Save-time `avenx check` diagnostics (fallback)               |
 | `syntaxes/`, `snippets/`  | Grammar and snippets                                         |
-| `test/`                   | Grammar tests and the smoke test                             |
+| `test/`                   | Grammar tests, release checks and the smoke test             |
+| `scripts/release.js`      | The checks the release workflow runs                         |
+
+### Releasing
+
+The extension is published to the VS Code Marketplace and Open VSX by
+[`.github/workflows/release.yml`](../../.github/workflows/release.yml) when a version tag is pushed. Each release pins
+one server version, `avenx.languageServer` in `package.json`, which must be on npm already: release the server first.
+In development the extension uses the sibling checkout instead (`file:../../../language-server/packages/server`).
+
+1. **Release pull request** on a branch from `master`:
+   - `npm version 0.2.0 --no-git-tag-version` (odd minor for a pre-release);
+   - set `avenx.languageServer` in `package.json` to the server version to ship (a release must not pin a server
+     pre-release);
+   - in `CHANGELOG.md`, rename `## [Unreleased]` to `## [0.2.0] - YYYY-MM-DD` and start a new empty `## [Unreleased]`;
+   - in the compatibility matrix above, add a row `0.2.0` with the pinned server version.
+
+   Label it `skip-changelog`.
+
+2. **Tag the merge commit** on `master`: `git tag v0.2.0 && git push origin v0.2.0`.
+
+3. The workflow then checks the tag, version, CHANGELOG and matrix (`node scripts/release.js check v0.2.0` locally),
+   installs the pinned server from npm, runs the grammar tests and the smoke test against it, packages the `.vsix`
+   (`--pre-release` for an odd minor), waits for a reviewer of the `marketplace` environment, publishes to both
+   registries and creates the GitHub release: the CHANGELOG section, the merged pull requests and the `.vsix`. A
+   failed run can be re-run; versions already published are skipped.
+
+**Setup (once, by a repository admin):** an environment `marketplace` with required reviewers, limited to `v*` tags,
+holding the secrets `VSCE_PAT` (an Azure DevOps token with _Marketplace → Manage_ for the publisher `avenx-js`) and
+`OVSX_PAT` (an Open VSX access token of the `avenx-js` namespace). They exist nowhere else. Labels for the release notes
+as in the server repository (`type: feature`, `type: bug`, …, `skip-changelog`).
 
 ## License
 

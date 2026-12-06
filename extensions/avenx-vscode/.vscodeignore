@@ -1,6 +1,7 @@
 .vscode/**
 .vscode-test/**
 test/**
+scripts/**
 *.log
 .gitignore
 **/*.map

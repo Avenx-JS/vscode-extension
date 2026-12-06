@@ -273,9 +273,12 @@
     ]
   },
   "scripts": {
-    "test": "node test/run-tests.js && node test/compiler-tags.test.js",
+    "test": "node test/run-tests.js && node test/compiler-tags.test.js && node test/release.test.js",
     "test:smoke": "node test/smoke/run.js",
     "package": "vsce package"
+  },
+  "avenx": {
+    "languageServer": "0.1.0"
   },
   "bugs": {
     "url": "https://github.com/Avenx-JS/vscode-extension/issues"
