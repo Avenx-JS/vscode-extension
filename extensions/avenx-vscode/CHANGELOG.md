@@ -24,6 +24,8 @@ diagnostics; they predate this changelog.
 - **Commands** _Avenx: Restart Language Server_, _Avenx: Show Output_ and _Avenx: Show Server Version_.
 - **Settings** `avenx.diagnostics.*`, `avenx.completion.snippets`, `avenx.format.enable`, `avenx.coreResolution`,
   `avenx.server.logLevel` and `avenx.trace.server`.
+- **Setting** `avenx.diagnostics.typeCheck` (`off`, `warning`, `error`; default `off`): TypeScript type errors in
+  action bodies and expressions, from the language server.
 - **Workspace trust:** in Restricted Mode the server uses its bundled `avenx-core` and `avenx check` never runs.
 
 ### Changed — save-time `avenx check` is the fallback

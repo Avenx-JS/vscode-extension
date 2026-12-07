@@ -187,6 +187,18 @@
           "scope": "resource",
           "markdownDescription": "Report component tags in the wrong casing (`<userCard>` for `user-card.component.js`)."
         },
+        "avenx.diagnostics.typeCheck": {
+          "type": "string",
+          "enum": ["off", "warning", "error"],
+          "enumDescriptions": [
+            "No TypeScript type errors.",
+            "Report TypeScript type errors as warnings.",
+            "Report TypeScript type errors as errors."
+          ],
+          "default": "off",
+          "scope": "resource",
+          "markdownDescription": "Report TypeScript type errors (`avenx(ts)`, codes `TS<number>`) in action bodies and expressions. `// @ts-ignore` silences the next line."
+        },
         "avenx.completion.snippets": {
           "type": "boolean",
           "default": true,

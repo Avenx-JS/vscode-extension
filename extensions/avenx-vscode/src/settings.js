@@ -45,6 +45,9 @@ function get(name, scope) {
   return config.get(name);
 }
 
+/** The values of `avenx.diagnostics.typeCheck`. */
+const TYPE_CHECK_LEVELS = ['off', 'warning', 'error'];
+
 /**
  * The `avenx` section as the server reads it (`workspace/configuration`):
  * new names only, old names resolved.
@@ -53,6 +56,7 @@ function get(name, scope) {
  */
 function serverSettings(scope) {
   const debounce = Number(get('diagnostics.debounceMs', scope));
+  const typeCheck = get('diagnostics.typeCheck', scope);
 
   return {
     diagnostics: {
@@ -60,6 +64,7 @@ function serverSettings(scope) {
       debounceMs: Number.isFinite(debounce) ? Math.max(0, debounce) : 150,
       accessibility: get('diagnostics.accessibility', scope) !== false,
       componentTagNaming: get('diagnostics.componentTagNaming', scope) !== false,
+      typeCheck: TYPE_CHECK_LEVELS.includes(typeCheck) ? typeCheck : 'off',
     },
     completion: {
       snippets: get('completion.snippets', scope) !== false,
