@@ -50,6 +50,9 @@ type check. Raise both together, never only the types.
 
 Press F5 with `extensions/avenx-vscode` open to run an Extension Development Host.
 
+`.git-blame-ignore-revs` lists formatting-only commits. GitHub skips them in its blame view; locally run
+`git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
+
 ## Pull requests
 
 - Keep each pull request focused on one issue and reference it (`Closes #123`).

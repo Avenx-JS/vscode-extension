@@ -1,0 +1,4 @@
+# Commits git blame skips (git config blame.ignoreRevsFile .git-blame-ignore-revs; GitHub reads it automatically).
+
+# Prettier formatting of the whole extension (#3), together with the lint and type-check setup.
+74738573c067822c3563f299c9c3ecb1fdabead5
