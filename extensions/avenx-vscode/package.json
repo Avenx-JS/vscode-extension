@@ -328,7 +328,7 @@
     "eslint": "^10.16.0",
     "eslint-plugin-jsdoc": "^65.7.4",
     "prettier": "^3.10.2",
-    "typescript": "~6.0.3",
+    "typescript": "~7.0.2",
     "vscode-oniguruma": "^2.0.1",
     "vscode-textmate": "^9.2.0"
   }
