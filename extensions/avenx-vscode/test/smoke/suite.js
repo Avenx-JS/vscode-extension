@@ -61,6 +61,7 @@ async function run() {
   assert.ok(status.project, `avenx/status has no project for the fixture component: ${JSON.stringify(status)}`);
   assert.strictEqual(status.project.avenxCore.source, 'bundled');
 
+  /** @type {vscode.CompletionList} */
   const completions = await vscode.commands.executeCommand(
     'vscode.executeCompletionItemProvider',
     uri,

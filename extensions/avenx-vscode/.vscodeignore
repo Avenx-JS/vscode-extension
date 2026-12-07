@@ -11,3 +11,7 @@ node_modules/**/docs/**
 node_modules/@vscode/test-electron/**
 node_modules/vscode-textmate/**
 node_modules/vscode-oniguruma/**
+eslint.config.mjs
+.prettierrc
+.prettierignore
+jsconfig.json

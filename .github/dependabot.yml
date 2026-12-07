@@ -1,0 +1,47 @@
+# Dependabot: keeps development tooling and workflow actions up to date.
+# Runs once a month and only looks at devDependencies, so the dependencies the
+# .vsix ships stay under manual control (same policy as language-server):
+# vscode-languageclient updates go through a normal PR with the smoke test,
+# avenx-language-server through the release process (avenx.languageServer).
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: '/extensions/avenx-vscode'
+    schedule:
+      interval: monthly
+    allow:
+      - dependency-type: development
+    versioning-strategy: increase
+    # One PR per month for minor/patch bumps; majors get their own PR.
+    groups:
+      dev-dependencies:
+        applies-to: version-updates
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Must match the engines.vscode minimum, or APIs newer than VS Code 1.91 type-check fine.
+      - dependency-name: '@types/vscode'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # VS Code 1.91 runs extensions on Node.js 20.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # Pinned through avenx.languageServer and the release process.
+      - dependency-name: avenx-language-server
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+    commit-message:
+      prefix: chore
+      include: scope

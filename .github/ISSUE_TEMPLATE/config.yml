@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security Vulnerability Reporting
+    url: https://github.com/Avenx-JS/vscode-extension/blob/master/SECURITY.md
+    about: Please report security vulnerabilities privately according to our security policy.
+  - name: Language server issues
+    url: https://github.com/Avenx-JS/language-server/issues
+    about: Wrong diagnostics, completion, hover or other language features in every editor belong in language-server.
+  - name: Avenx.js framework issues
+    url: https://github.com/Avenx-JS/avenx-js/issues
+    about: Compiler, runtime or CLI bugs that also happen outside the editor belong in avenx-js.

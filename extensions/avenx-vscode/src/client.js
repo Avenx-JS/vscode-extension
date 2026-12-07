@@ -32,7 +32,7 @@ function serverModule() {
 class AvenxClient {
   /**
    * @param {object} options
-   * @param {vscode.OutputChannel} options.outputChannel Kept across restarts.
+   * @param {vscode.LogOutputChannel} options.outputChannel Kept across restarts.
    * @param {(running: boolean) => void} options.onDidChangeRunning Called with whether the server provides diagnostics.
    * @param {() => void} options.onDidChangeStatus Called when the state or the projects change.
    */
@@ -65,10 +65,15 @@ class AvenxClient {
     return this.state === 'running' && Boolean(this.client.initializeResult?.capabilities?.diagnosticProvider);
   }
 
+  /** The `serverInfo` the server answered `initialize` with, or null. */
   get serverInfo() {
     return this.client?.initializeResult?.serverInfo ?? null;
   }
 
+  /**
+   * Starts the server; on failure the CLI fallback takes over.
+   * @returns {Promise<boolean>} Whether the server is running.
+   */
   async start() {
     this.failure = null;
 
@@ -139,6 +144,11 @@ class AvenxClient {
     return true;
   }
 
+  /**
+   * Records why the server is not running and hands over to the CLI fallback.
+   * @param {string} message Shown in the output and the status item.
+   * @returns {false}
+   */
   failed(message) {
     this.failure = message;
     this.outputChannel.appendLine(`[client] ${message} Save-time avenx check diagnostics are used instead.`);
@@ -147,6 +157,7 @@ class AvenxClient {
     return false;
   }
 
+  /** Stops the server, waiting at most 2 seconds. */
   async stop() {
     const client = this.client;
     this.client = null;
@@ -167,6 +178,10 @@ class AvenxClient {
     this.onDidChangeStatus();
   }
 
+  /**
+   * Stops and starts the server.
+   * @returns {Promise<boolean>} Whether the server is running.
+   */
   async restart() {
     await this.stop();
     return this.start();

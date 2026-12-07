@@ -1,0 +1,18 @@
+{
+  // `npm run typecheck`: the JSDoc types of the extension against the VS Code API of
+  // engines.vscode (@types/vscode is pinned to it, so newer APIs do not type-check).
+  "compilerOptions": {
+    "checkJs": true,
+    "strict": false,
+    "noEmit": true,
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "module": "Node16",
+    "moduleResolution": "Node16",
+    "types": ["node", "vscode"],
+    "skipLibCheck": true,
+    "maxNodeModuleJsDepth": 0
+  },
+  "include": ["extension.js", "src/**/*.js", "scripts/**/*.js", "test/**/*.js"],
+  "exclude": ["node_modules", ".vscode-test", "test/smoke/fixture"]
+}

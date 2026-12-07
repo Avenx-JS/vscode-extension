@@ -25,9 +25,7 @@ function testGrammarStructure() {
   assert.ok(grammar.repository['avenx-event']);
   assert.ok(grammar.repository['avenx-css-block']);
 
-  const templatePatterns = grammar.repository['avenx-template'].patterns.map(
-    (pattern) => pattern.include,
-  );
+  const templatePatterns = grammar.repository['avenx-template'].patterns.map((pattern) => pattern.include);
 
   assert.ok(templatePatterns.includes('#avenx-unescaped-interpolation'));
   assert.ok(templatePatterns.includes('#avenx-interpolation'));
@@ -39,10 +37,7 @@ function testGrammarStructure() {
   const unescapedIndex = templatePatterns.indexOf('#avenx-unescaped-interpolation');
   const escapedIndex = templatePatterns.indexOf('#avenx-interpolation');
 
-  assert.ok(
-    unescapedIndex < escapedIndex,
-    'Unescaped interpolation must be matched before escaped interpolation.',
-  );
+  assert.ok(unescapedIndex < escapedIndex, 'Unescaped interpolation must be matched before escaped interpolation.');
 }
 
 function testAvenxPatterns() {
@@ -71,17 +66,12 @@ function testAvenxPatterns() {
   ];
 
   for (const pattern of requiredPatterns) {
-    assert.ok(
-      grammarText.includes(pattern),
-      `Expected grammar pattern to contain: ${pattern}`,
-    );
+    assert.ok(grammarText.includes(pattern), `Expected grammar pattern to contain: ${pattern}`);
   }
 }
 
 async function loadGrammar() {
-  const wasmPath = require.resolve(
-    'vscode-oniguruma/release/onig.wasm',
-  );
+  const wasmPath = require.resolve('vscode-oniguruma/release/onig.wasm');
 
   const wasmBuffer = fs.readFileSync(wasmPath);
 
@@ -99,18 +89,12 @@ async function loadGrammar() {
 
     loadGrammar: async (scopeName) => {
       if (scopeName === 'source.avenx') {
-        return vscodeTextmate.parseRawGrammar(
-          fs.readFileSync(grammarPath, 'utf8'),
-          grammarPath,
-        );
+        return vscodeTextmate.parseRawGrammar(fs.readFileSync(grammarPath, 'utf8'), grammarPath);
       }
 
       // VS Code ships the JavaScript, CSS and HTML grammars; stand-ins
       // here, since rules that include a missing grammar never match.
-      return vscodeTextmate.parseRawGrammar(
-        JSON.stringify({ scopeName, patterns: [] }),
-        `${scopeName}.json`,
-      );
+      return vscodeTextmate.parseRawGrammar(JSON.stringify({ scopeName, patterns: [] }), `${scopeName}.json`);
     },
   });
 
@@ -156,44 +140,32 @@ async function testTokenization() {
   const allScopes = tokens.flatMap((token) => token.scopes);
 
   assert.ok(
-    allScopes.some((scope) =>
-      scope.includes('interpolation'),
-    ),
+    allScopes.some((scope) => scope.includes('interpolation')),
     'Expected interpolation scopes.',
   );
 
   assert.ok(
-    allScopes.some((scope) =>
-      scope.includes('unescaped'),
-    ),
+    allScopes.some((scope) => scope.includes('unescaped')),
     'Expected unescaped interpolation scope.',
   );
 
   assert.ok(
-    allScopes.some((scope) =>
-      scope.includes('compiler'),
-    ),
+    allScopes.some((scope) => scope.includes('compiler')),
     'Expected compiler tag scope.',
   );
 
   assert.ok(
-    allScopes.some((scope) =>
-      scope.includes('data'),
-    ),
+    allScopes.some((scope) => scope.includes('data')),
     'Expected data-ax attribute scope.',
   );
 
   assert.ok(
-    allScopes.some((scope) =>
-      scope.includes('event'),
-    ),
+    allScopes.some((scope) => scope.includes('event')),
     'Expected event attribute scope.',
   );
 
   assert.ok(
-    allScopes.some((scope) =>
-      scope.includes('css'),
-    ),
+    allScopes.some((scope) => scope.includes('css')),
     'Expected CSS embedded scope.',
   );
 }

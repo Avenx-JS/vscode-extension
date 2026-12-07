@@ -13,6 +13,10 @@ const RENAMED = {
 /** Settings whose change needs a server restart. */
 const RESTART_SETTINGS = ['avenx.coreResolution', 'avenx.server.logLevel'];
 
+/**
+ * @param {object | undefined} inspected What `WorkspaceConfiguration#inspect` returns.
+ * @returns {boolean} Whether any scope sets the setting.
+ */
 function isSet(inspected) {
   if (!inspected) {
     return false;
@@ -30,7 +34,6 @@ function isSet(inspected) {
 
 /**
  * The value of `avenx.<name>` for a scope, with the old name as fallback.
- *
  * @param {string} name Without the `avenx.` prefix, e.g. `diagnostics.enable`.
  * @param {vscode.ConfigurationScope} [scope]
  */
@@ -51,7 +54,6 @@ const TYPE_CHECK_LEVELS = ['off', 'warning', 'error'];
 /**
  * The `avenx` section as the server reads it (`workspace/configuration`):
  * new names only, old names resolved.
- *
  * @param {vscode.ConfigurationScope} [scope]
  */
 function serverSettings(scope) {
@@ -84,6 +86,7 @@ function useWorkspaceAvenxCore() {
   return vscode.workspace.isTrusted && get('coreResolution') !== 'bundled';
 }
 
+/** @returns {string} `avenx.server.logLevel`, `info` when invalid. */
 function logLevel() {
   const value = get('server.logLevel');
   return ['error', 'warn', 'info', 'debug'].includes(value) ? value : 'info';

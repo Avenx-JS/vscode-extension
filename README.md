@@ -2,7 +2,6 @@
 
 Official Visual Studio Code extension for [Avenx-JS](https://github.com/Avenx-JS/avenx-js).
 
-
 The extension starts the [Avenx language server](https://github.com/Avenx-JS/language-server) and adds syntax
 highlighting, snippets and file icons for Avenx files (`*.component.js`, `*.page.js`, `*.bridge.js`, `*.guard.js`,
 `*.component.css`, `*.page.css`).
@@ -16,8 +15,8 @@ Features, settings, commands and snippets are documented in the
 
 ## Repository layout
 
-| Path                     | Contents                                    |
-| ------------------------ | ------------------------------------------- |
+| Path                      | Contents                                              |
+| ------------------------- | ----------------------------------------------------- |
 | `extensions/avenx-vscode` | The VS Code extension (published as `avenx-js.avenx`) |
 
 ## Development
@@ -34,6 +33,9 @@ npm run package       # builds the .vsix (needs @vscode/vsce)
 ```
 
 Press F5 in VS Code with `extensions/avenx-vscode` open to run an Extension Development Host.
+
+Lint, formatting and the type check (`npm run lint`, `npm run format:check`, `npm run typecheck`) and the setup are
+described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Issues
 

@@ -189,7 +189,11 @@
         },
         "avenx.diagnostics.typeCheck": {
           "type": "string",
-          "enum": ["off", "warning", "error"],
+          "enum": [
+            "off",
+            "warning",
+            "error"
+          ],
           "enumDescriptions": [
             "No TypeScript type errors.",
             "Report TypeScript type errors as warnings.",
@@ -287,7 +291,11 @@
   "scripts": {
     "test": "node test/run-tests.js && node test/compiler-tags.test.js && node test/release.test.js",
     "test:smoke": "node test/smoke/run.js",
-    "package": "vsce package"
+    "package": "vsce package",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p jsconfig.json"
   },
   "avenx": {
     "languageServer": "0.1.0"
@@ -313,8 +321,15 @@
     "vscode-languageclient": "11.0.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^20.19.43",
+    "@types/vscode": "~1.91.0",
     "@vscode/test-electron": "^2.5.2",
-    "vscode-textmate": "^9.2.0",
-    "vscode-oniguruma": "^2.0.1"
+    "eslint": "^10.16.0",
+    "eslint-plugin-jsdoc": "^65.7.4",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.2.0"
   }
 }

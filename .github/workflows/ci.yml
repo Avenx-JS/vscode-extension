@@ -30,20 +30,22 @@ jobs:
       # The extension depends on the server as a sibling checkout
       # (file:../../../language-server/packages/server).
       - name: Checkout the extension
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: vscode-extension
 
       - name: Checkout the language server
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Avenx-JS/language-server
           path: language-server
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: vscode-extension/extensions/avenx-vscode/package-lock.json
 
       - name: Install the extension's dependencies
         working-directory: vscode-extension/extensions/avenx-vscode
@@ -54,7 +56,7 @@ jobs:
         run: npm test
 
       - name: Cache VS Code
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: vscode-extension/extensions/avenx-vscode/.vscode-test/vscode-*
           key: vscode-${{ runner.os }}-${{ hashFiles('vscode-extension/extensions/avenx-vscode/package.json') }}
@@ -68,3 +70,57 @@ jobs:
         if: runner.os != 'Linux'
         working-directory: vscode-extension/extensions/avenx-vscode
         run: npm run test:smoke
+
+  # ESLint, Prettier and the JSDoc type check against the VS Code API of
+  # engines.vscode (@types/vscode is pinned to it). ESLint 10 needs
+  # Node >= 22.13; the checked source is the same on every OS.
+  lint:
+    name: Lint + format + typecheck
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout the extension
+        uses: actions/checkout@v7
+        with:
+          path: vscode-extension
+
+      - name: Checkout the language server
+        uses: actions/checkout@v7
+        with:
+          repository: Avenx-JS/language-server
+          path: language-server
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vscode-extension/extensions/avenx-vscode/package-lock.json
+
+      - name: Install the extension's dependencies
+        working-directory: vscode-extension/extensions/avenx-vscode
+        run: npm install --install-links
+
+      - name: Run ESLint
+        working-directory: vscode-extension/extensions/avenx-vscode
+        run: npm run lint
+
+      - name: Check formatting
+        working-directory: vscode-extension/extensions/avenx-vscode
+        run: npm run format:check
+
+      - name: Type check
+        working-directory: vscode-extension/extensions/avenx-vscode
+        run: npm run typecheck
+
+  # Single stable check to mark as required in branch protection, so the
+  # rule does not need updating when the OS matrix changes.
+  ci-ok:
+    name: CI passed
+    if: always()
+    needs: [test, lint]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check job results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1

@@ -12,14 +12,11 @@ let avenxClient;
  * without it. Until the server is running and provides diagnostics, and
  * whenever it is not, save-time `avenx check` diagnostics stand in for it,
  * in trusted workspaces only.
- *
  * @param {vscode.ExtensionContext} context
  */
 async function activate(context) {
   const outputChannel = vscode.window.createOutputChannel('Avenx Language Server', { log: true });
   const cli = new CliDiagnostics();
-
-  let statusItem;
 
   const client = new AvenxClient({
     outputChannel,
@@ -28,7 +25,7 @@ async function activate(context) {
     onDidChangeStatus: () => statusItem?.update(),
   });
   avenxClient = client;
-  statusItem = new StatusItem(client);
+  const statusItem = new StatusItem(client);
 
   // One start, stop or restart at a time.
   let queue = Promise.resolve();
@@ -113,6 +110,7 @@ async function showServerVersion(client) {
   vscode.window.showInformationMessage(parts.join(' · '));
 }
 
+/** Stops the server when VS Code shuts the extension down. */
 function deactivate() {
   return avenxClient?.stop();
 }

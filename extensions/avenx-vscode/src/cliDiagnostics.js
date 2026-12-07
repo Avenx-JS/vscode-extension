@@ -12,6 +12,7 @@ const settings = require('./settings');
  * workspace.
  */
 class CliDiagnostics {
+  /** Creates the `avenx-cli` diagnostic collection; active until the server takes over. */
   constructor() {
     this.collection = vscode.languages.createDiagnosticCollection('avenx-cli');
     this.runningChecks = new Map();
@@ -31,18 +32,30 @@ class CliDiagnostics {
     }
   }
 
+  /**
+   * Checks a saved Avenx file, after the debounce, in a trusted workspace.
+   * @param {vscode.TextDocument} document
+   */
   onDidSave(document) {
     if (this.active && vscode.workspace.isTrusted && isAvenxFile(document)) {
       this.scheduleCheck(document);
     }
   }
 
+  /**
+   * Cancels the check of a closed file and removes its diagnostics.
+   * @param {vscode.TextDocument} document
+   */
   onDidClose(document) {
     const key = document.uri.toString();
     this.cancel(key);
     this.collection.delete(document.uri);
   }
 
+  /**
+   * Stops the pending or running check of one file.
+   * @param {string} key The document URI.
+   */
   cancel(key) {
     const timer = this.checkTimers.get(key);
 
@@ -59,12 +72,17 @@ class CliDiagnostics {
     }
   }
 
+  /** Stops every pending and running check. */
   cancelAll() {
     for (const key of [...this.checkTimers.keys(), ...this.runningChecks.keys()]) {
       this.cancel(key);
     }
   }
 
+  /**
+   * Runs the check after `avenx.diagnostics.debounceMs`, replacing a pending one.
+   * @param {vscode.TextDocument} document
+   */
   scheduleCheck(document) {
     const key = document.uri.toString();
     this.cancel(key);
@@ -80,6 +98,10 @@ class CliDiagnostics {
     this.checkTimers.set(key, timer);
   }
 
+  /**
+   * Runs `avenx check --json` in the workspace folder and shows the diagnostics for the document.
+   * @param {vscode.TextDocument} document
+   */
   runCheck(document) {
     const workspaceRoot = getWorkspaceRoot(document);
 
@@ -146,17 +168,26 @@ class CliDiagnostics {
     });
   }
 
+  /** Stops every check and removes the collection. */
   dispose() {
     this.cancelAll();
     this.collection.dispose();
   }
 }
 
+/**
+ * @param {vscode.TextDocument} document
+ * @returns {string | null} The path of the document's workspace folder.
+ */
 function getWorkspaceRoot(document) {
   const workspaceFolder = vscode.workspace.getWorkspaceFolder(document.uri);
   return workspaceFolder ? workspaceFolder.uri.fsPath : null;
 }
 
+/**
+ * @param {string} workspaceRoot
+ * @returns {string | null} The project's `avenx` CLI script, if it has one.
+ */
 function getAvenxCliPath(workspaceRoot) {
   const candidates = [
     path.join(workspaceRoot, 'node_modules', 'avenx-core', 'bin', 'avenx.js'),
@@ -169,18 +200,35 @@ function getAvenxCliPath(workspaceRoot) {
 
 const AVENX_FILE = /\.(component\.js|page\.js|bridge\.js|guard\.js|component\.css|page\.css)$/;
 
+/**
+ * @param {vscode.TextDocument} document
+ * @returns {boolean} Whether `avenx check` reports on the file.
+ */
 function isAvenxFile(document) {
   return AVENX_FILE.test(document.fileName);
 }
 
+/**
+ * @param {string} filePath
+ * @returns {string} The absolute, normalized path.
+ */
 function normalizePath(filePath) {
   return path.normalize(path.resolve(filePath));
 }
 
+/**
+ * @param {string} value The severity of `avenx check --json`.
+ * @returns {vscode.DiagnosticSeverity}
+ */
 function diagnosticSeverity(value) {
   return value === 'warning' ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error;
 }
 
+/**
+ * @param {object} item One diagnostic of `avenx check --json`.
+ * @param {vscode.TextDocument} document
+ * @returns {vscode.Diagnostic}
+ */
 function createDiagnostic(item, document) {
   // `avenx check --json` counts lines and columns from 1.
   const line = Number.isInteger(item.line) ? Math.max(0, item.line - 1) : 0;
@@ -211,6 +259,10 @@ function createDiagnostic(item, document) {
   return diagnostic;
 }
 
+/**
+ * @param {string} output The standard output of `avenx check --json`.
+ * @returns {object | null} The report, or null when it is not JSON.
+ */
 function parseCheckOutput(output) {
   const trimmed = output.trim();
 
@@ -228,6 +280,9 @@ function parseCheckOutput(output) {
 /**
  * Whether a report's `file` names the document. `avenx check --json` gives an
  * absolute path, a path relative to the project, or only the file name.
+ * @param {string} file
+ * @param {vscode.TextDocument} document
+ * @param {string | null} workspaceRoot
  */
 function isSameFile(file, document, workspaceRoot) {
   const documentPath = normalizePath(document.fileName);
@@ -243,6 +298,13 @@ function isSameFile(file, document, workspaceRoot) {
   return path.basename(file) === file && path.basename(documentPath) === file;
 }
 
+/**
+ * The diagnostics of a report that belong to the document.
+ * @param {object} report The parsed output of `avenx check --json`.
+ * @param {vscode.TextDocument} document
+ * @param {string | null} [workspaceRoot]
+ * @returns {vscode.Diagnostic[]}
+ */
 function extractDiagnostics(report, document, workspaceRoot = getWorkspaceRoot(document)) {
   if (!report || !Array.isArray(report.diagnostics)) {
     return [];

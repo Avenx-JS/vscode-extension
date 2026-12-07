@@ -64,28 +64,28 @@ When you trust the workspace, the server restarts and switches to the project's 
 
 ## Commands
 
-| Command                           | What it does                                                    |
-| --------------------------------- | --------------------------------------------------------------- |
+| Command                            | What it does                                                   |
+| ---------------------------------- | -------------------------------------------------------------- |
 | **Avenx: Restart Language Server** | Stops and starts the server, e.g. after updating `avenx-core`. |
-| **Avenx: Show Output**             | Opens the "Avenx Language Server" output.                       |
-| **Avenx: Show Server Version**     | Shows the server version and the `avenx-core` in use.           |
+| **Avenx: Show Output**             | Opens the "Avenx Language Server" output.                      |
+| **Avenx: Show Server Version**     | Shows the server version and the `avenx-core` in use.          |
 
 Clicking the Avenx status bar item opens the output too.
 
 ## Settings
 
-| Setting                              | Default     | Description                                                                                      |
-| ------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------ |
-| `avenx.diagnostics.enable`           | `true`      | Show Avenx diagnostics.                                                                          |
-| `avenx.diagnostics.debounceMs`       | `150`       | Milliseconds to wait after the last change before diagnostics are computed.                      |
-| `avenx.diagnostics.accessibility`    | `true`      | Report accessibility problems (`AVX_W65`…`AVX_W75`).                                             |
-| `avenx.diagnostics.componentTagNaming` | `true`    | Report component tags in the wrong casing.                                                       |
-| `avenx.diagnostics.typeCheck`        | `off`       | `off`, `warning` or `error`: report TypeScript type errors in action bodies and expressions.     |
-| `avenx.completion.snippets`          | `true`      | Offer snippet completions from the language server.                                              |
-| `avenx.format.enable`                | `true`      | Format Avenx files with Prettier and the avenx-core plugin.                                      |
-| `avenx.coreResolution`               | `workspace` | `workspace`: the project's `avenx-core` when supported; `bundled`: always the server's own.      |
-| `avenx.server.logLevel`              | `info`      | `error`, `warn`, `info` or `debug`.                                                              |
-| `avenx.trace.server`                 | `off`       | Traces the messages between VS Code and the server (`off`, `messages`, `compact`, `verbose`).    |
+| Setting                                | Default     | Description                                                                                   |
+| -------------------------------------- | ----------- | --------------------------------------------------------------------------------------------- |
+| `avenx.diagnostics.enable`             | `true`      | Show Avenx diagnostics.                                                                       |
+| `avenx.diagnostics.debounceMs`         | `150`       | Milliseconds to wait after the last change before diagnostics are computed.                   |
+| `avenx.diagnostics.accessibility`      | `true`      | Report accessibility problems (`AVX_W65`…`AVX_W75`).                                          |
+| `avenx.diagnostics.componentTagNaming` | `true`      | Report component tags in the wrong casing.                                                    |
+| `avenx.diagnostics.typeCheck`          | `off`       | `off`, `warning` or `error`: report TypeScript type errors in action bodies and expressions.  |
+| `avenx.completion.snippets`            | `true`      | Offer snippet completions from the language server.                                           |
+| `avenx.format.enable`                  | `true`      | Format Avenx files with Prettier and the avenx-core plugin.                                   |
+| `avenx.coreResolution`                 | `workspace` | `workspace`: the project's `avenx-core` when supported; `bundled`: always the server's own.   |
+| `avenx.server.logLevel`                | `info`      | `error`, `warn`, `info` or `debug`.                                                           |
+| `avenx.trace.server`                   | `off`       | Traces the messages between VS Code and the server (`off`, `messages`, `compact`, `verbose`). |
 
 Changing `avenx.coreResolution` or `avenx.server.logLevel` restarts the server.
 
@@ -124,24 +124,24 @@ As soon as the server runs, it takes over diagnostics and the save-time check st
 
 ## Snippets
 
-| Prefix              | Inserts                         |
-| ------------------- | ------------------------------- |
-| `avx-component`     | An Avenx component              |
-| `avx-page`          | An Avenx page                   |
-| `avx-bridge`        | An Avenx bridge                 |
-| `avx-guard`         | An Avenx guard                  |
-| `avx-if`            | A conditional compiler tag      |
-| `avx-for`           | A loop compiler tag             |
-| `avx-suspense`      | A suspense block                |
-| `avx-error`         | An error boundary               |
-| `avx-deadlock`      | A deadlock block                |
-| `avx-defer`         | A defer block                   |
-| `avx-interpolation` | An escaped interpolation        |
-| `avx-unescaped`     | An unescaped interpolation      |
-| `avx-data`          | A `data-ax-*` attribute         |
-| `avx-event`         | An event binding                |
-| `avx-css`           | A scoped `<@css>` block         |
-| `avx-global`        | A `<@global>` block             |
+| Prefix              | Inserts                    |
+| ------------------- | -------------------------- |
+| `avx-component`     | An Avenx component         |
+| `avx-page`          | An Avenx page              |
+| `avx-bridge`        | An Avenx bridge            |
+| `avx-guard`         | An Avenx guard             |
+| `avx-if`            | A conditional compiler tag |
+| `avx-for`           | A loop compiler tag        |
+| `avx-suspense`      | A suspense block           |
+| `avx-error`         | An error boundary          |
+| `avx-deadlock`      | A deadlock block           |
+| `avx-defer`         | A defer block              |
+| `avx-interpolation` | An escaped interpolation   |
+| `avx-unescaped`     | An unescaped interpolation |
+| `avx-data`          | A `data-ax-*` attribute    |
+| `avx-event`         | An event binding           |
+| `avx-css`           | A scoped `<@css>` block    |
+| `avx-global`        | A `<@global>` block        |
 
 ## Development
 
@@ -151,7 +151,13 @@ npm install --install-links
 npm test              # grammar tests
 npm run test:smoke    # starts VS Code with the extension and checks the language server (downloads VS Code once)
 npm run package       # builds the .vsix (needs @vscode/vsce)
+npm run lint          # ESLint
+npm run format        # Prettier (or: npm run format:check)
+npm run typecheck     # tsc against the VS Code API of engines.vscode
 ```
+
+The local setup with the sibling `language-server` checkout is described in
+[CONTRIBUTING.md](https://github.com/Avenx-JS/vscode-extension/blob/master/CONTRIBUTING.md).
 
 The language server is a regular dependency (`avenx-language-server`) and is not bundled: it ships in the `.vsix`
 under `node_modules`. Press F5 in VS Code with the extension folder open to run an Extension Development Host. The
@@ -159,16 +165,16 @@ under `node_modules`. Press F5 in VS Code with the extension folder open to run 
 
 Layout:
 
-| Path                      | Contents                                                     |
-| ------------------------- | ------------------------------------------------------------ |
-| `extension.js`            | Activation, commands, restarts, hand-over to the CLI fallback |
-| `src/client.js`           | The language client (node IPC)                               |
-| `src/status.js`           | The status bar item (`avenx/status`)                         |
-| `src/settings.js`         | Settings, including the renamed ones                         |
-| `src/cliDiagnostics.js`   | Save-time `avenx check` diagnostics (fallback)               |
-| `syntaxes/`, `snippets/`  | Grammar and snippets                                         |
-| `test/`                   | Grammar tests, release checks and the smoke test             |
-| `scripts/release.js`      | The checks the release workflow runs                         |
+| Path                     | Contents                                                      |
+| ------------------------ | ------------------------------------------------------------- |
+| `extension.js`           | Activation, commands, restarts, hand-over to the CLI fallback |
+| `src/client.js`          | The language client (node IPC)                                |
+| `src/status.js`          | The status bar item (`avenx/status`)                          |
+| `src/settings.js`        | Settings, including the renamed ones                          |
+| `src/cliDiagnostics.js`  | Save-time `avenx check` diagnostics (fallback)                |
+| `syntaxes/`, `snippets/` | Grammar and snippets                                          |
+| `test/`                  | Grammar tests, release checks and the smoke test              |
+| `scripts/release.js`     | The checks the release workflow runs                          |
 
 ### Releasing
 

@@ -3,11 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const extensionRoot = path.resolve(__dirname, '..');
-const grammarPath = path.join(
-  extensionRoot,
-  'syntaxes',
-  'avenx.tmLanguage.json',
-);
+const grammarPath = path.join(extensionRoot, 'syntaxes', 'avenx.tmLanguage.json');
 
 /*
  * The ComponentParser of the avenx-core the language server bundles
@@ -24,23 +20,17 @@ const componentParserPath =
   componentParserCandidates.find((candidate) => fs.existsSync(candidate)) ?? componentParserCandidates[0];
 
 function readJson(filePath) {
-  return JSON.parse(
-    fs.readFileSync(filePath, 'utf8'),
-  );
+  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
 }
 
 function readComponentParser() {
-  return fs.readFileSync(
-    componentParserPath,
-    'utf8',
-  );
+  return fs.readFileSync(componentParserPath, 'utf8');
 }
 
 function getCompilerTagProcessors(source) {
   const processors = new Set();
 
-  const pattern =
-    /\bprocess([A-Z][A-Za-z0-9_]*)\s*\(/g;
+  const pattern = /\bprocess([A-Z][A-Za-z0-9_]*)\s*\(/g;
 
   let match;
 
@@ -54,53 +44,28 @@ function getCompilerTagProcessors(source) {
 function testGrammarHasGenericCompilerTagSupport() {
   const grammar = readJson(grammarPath);
 
-  const compilerTagRule =
-    grammar.repository &&
-    grammar.repository['avenx-compiler-tag'];
+  const compilerTagRule = grammar.repository && grammar.repository['avenx-compiler-tag'];
 
-  assert.ok(
-    compilerTagRule,
-    'The grammar must define an avenx-compiler-tag rule.',
-  );
+  assert.ok(compilerTagRule, 'The grammar must define an avenx-compiler-tag rule.');
 
-  const serialized =
-    JSON.stringify(compilerTagRule);
+  const serialized = JSON.stringify(compilerTagRule);
 
-  assert.match(
-    serialized,
-    /<@/,
-    'The compiler-tag grammar must recognize <@ compiler tags.',
-  );
+  assert.match(serialized, /<@/, 'The compiler-tag grammar must recognize <@ compiler tags.');
 
-  assert.match(
-    serialized,
-    /[A-Za-z]/,
-    'The compiler-tag grammar must support named compiler tags.',
-  );
+  assert.match(serialized, /[A-Za-z]/, 'The compiler-tag grammar must support named compiler tags.');
 }
 
 function testComponentParserProcessorsAreCovered() {
   const grammar = readJson(grammarPath);
   const parserSource = readComponentParser();
 
-  const processors =
-    getCompilerTagProcessors(
-      parserSource,
-    );
+  const processors = getCompilerTagProcessors(parserSource);
 
-  assert.ok(
-    processors.length > 0,
-    'ComponentParser must expose compiler-tag processing methods.',
-  );
+  assert.ok(processors.length > 0, 'ComponentParser must expose compiler-tag processing methods.');
 
-  const compilerTagRule =
-    grammar.repository &&
-    grammar.repository['avenx-compiler-tag'];
+  const compilerTagRule = grammar.repository && grammar.repository['avenx-compiler-tag'];
 
-  assert.ok(
-    compilerTagRule,
-    'The grammar must define compiler-tag support.',
-  );
+  assert.ok(compilerTagRule, 'The grammar must define compiler-tag support.');
 
   /*
    * The grammar deliberately uses a generic <@...> rule instead of
@@ -110,14 +75,9 @@ function testComponentParserProcessorsAreCovered() {
    * new process* compiler-tag processor, the grammar continues to recognize
    * it without requiring a second tag list that can drift out of sync.
    */
-  const ruleText =
-    JSON.stringify(compilerTagRule);
+  const ruleText = JSON.stringify(compilerTagRule);
 
-  assert.match(
-    ruleText,
-    /<@/,
-    'Generic compiler-tag support must remain present.',
-  );
+  assert.match(ruleText, /<@/, 'Generic compiler-tag support must remain present.');
 
   assert.ok(
     processors.some(
@@ -135,10 +95,7 @@ function testComponentParserProcessorsAreCovered() {
 }
 
 function testKnownCompilerTagSyntax() {
-  const grammarText = fs.readFileSync(
-    grammarPath,
-    'utf8',
-  );
+  const grammarText = fs.readFileSync(grammarPath, 'utf8');
 
   const fixtures = [
     '<@for item in items>',
@@ -156,11 +113,7 @@ function testKnownCompilerTagSyntax() {
   ];
 
   for (const fixture of fixtures) {
-    assert.ok(
-      fixture.startsWith('<@') ||
-        fixture.startsWith('</@'),
-      `${fixture} must use Avenx compiler-tag syntax.`,
-    );
+    assert.ok(fixture.startsWith('<@') || fixture.startsWith('</@'), `${fixture} must use Avenx compiler-tag syntax.`);
   }
 
   assert.match(
@@ -172,31 +125,21 @@ function testKnownCompilerTagSyntax() {
 }
 
 function run() {
-  assert.ok(
-    fs.existsSync(grammarPath),
-    `Grammar file not found: ${grammarPath}`,
-  );
+  assert.ok(fs.existsSync(grammarPath), `Grammar file not found: ${grammarPath}`);
 
-  assert.ok(
-    fs.existsSync(componentParserPath),
-    `ComponentParser not found: ${componentParserPath}`,
-  );
+  assert.ok(fs.existsSync(componentParserPath), `ComponentParser not found: ${componentParserPath}`);
 
   testGrammarHasGenericCompilerTagSupport();
   testComponentParserProcessorsAreCovered();
   testKnownCompilerTagSyntax();
 
-  console.log(
-    'Avenx compiler-tag synchronization tests passed.',
-  );
+  console.log('Avenx compiler-tag synchronization tests passed.');
 }
 
 try {
   run();
 } catch (error) {
-  console.error(
-    'Avenx compiler-tag synchronization tests failed.',
-  );
+  console.error('Avenx compiler-tag synchronization tests failed.');
 
   console.error(error);
 
