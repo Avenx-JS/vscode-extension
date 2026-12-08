@@ -1,4 +1,5 @@
 const vscode = require('vscode');
+const fs = require('fs');
 const { LanguageClient, RequestType, NotificationType, State, TransportKind } = require('vscode-languageclient/node');
 const settings = require('./settings');
 
@@ -20,8 +21,23 @@ const DOCUMENT_SELECTOR = [
 /**
  * The server module: avenx-language-server from the extension's node_modules.
  * Not bundled: the server finds its bundled avenx-core through node_modules.
+ *
+ * In tests only (`ExtensionMode.Test`), `AVENX_TEST_SERVER_MODULE` replaces
+ * it, e.g. with a path that does not exist to test the CLI fallback.
+ * @param {boolean} [testMode] Whether the extension runs in a test.
+ * @returns {string}
  */
-function serverModule() {
+function serverModule(testMode = false) {
+  const override = testMode ? process.env.AVENX_TEST_SERVER_MODULE : undefined;
+
+  if (override) {
+    if (!fs.existsSync(override)) {
+      throw new Error(`Cannot find module '${override}' (AVENX_TEST_SERVER_MODULE)`);
+    }
+
+    return override;
+  }
+
   return require.resolve('avenx-language-server/bin/avenx-language-server.js');
 }
 
@@ -35,9 +51,11 @@ class AvenxClient {
    * @param {vscode.LogOutputChannel} options.outputChannel Kept across restarts.
    * @param {(running: boolean) => void} options.onDidChangeRunning Called with whether the server provides diagnostics.
    * @param {() => void} options.onDidChangeStatus Called when the state or the projects change.
+   * @param {boolean} [options.testMode] Whether the extension runs in a test (see `serverModule`).
    */
-  constructor({ outputChannel, onDidChangeRunning, onDidChangeStatus }) {
+  constructor({ outputChannel, onDidChangeRunning, onDidChangeStatus, testMode = false }) {
     this.outputChannel = outputChannel;
+    this.testMode = testMode;
     this.onDidChangeRunning = onDidChangeRunning;
     this.onDidChangeStatus = onDidChangeStatus;
     /** @type {LanguageClient | null} */
@@ -45,10 +63,31 @@ class AvenxClient {
     /** Why the server could not start, if it could not. */
     this.failure = null;
     this.disposables = [];
+    /** A start is requested or running: the state is `starting` until it is done. */
+    this.starting = false;
+    /** The client a requested restart replaces; it gets no more settings changes. */
+    this.retiring = null;
+  }
+
+  /**
+   * Called synchronously when a start or restart is requested, before it runs
+   * (they are queued): from now on the state is `starting`, so the status item
+   * does not show the server as stopped in between, and the client being
+   * replaced is not sent the settings change that caused the restart (it would
+   * fail while the client stops).
+   */
+  announceStart() {
+    this.starting = true;
+    this.retiring = this.client;
+    this.onDidChangeStatus();
   }
 
   /** @returns {'starting' | 'running' | 'stopped'} */
   get state() {
+    if (this.starting) {
+      return 'starting';
+    }
+
     if (!this.client) {
       return 'stopped';
     }
@@ -76,11 +115,13 @@ class AvenxClient {
    */
   async start() {
     this.failure = null;
+    this.starting = true;
+    this.retiring = null;
 
     let module;
 
     try {
-      module = serverModule();
+      module = serverModule(this.testMode);
     } catch (error) {
       return this.failed(`avenx-language-server is not installed with the extension (${error.message}).`);
     }
@@ -104,6 +145,7 @@ class AvenxClient {
       synchronize: { configurationSection: 'avenx' },
       middleware: {
         workspace: {
+          didChangeConfiguration: (sections, next) => (client === this.retiring ? Promise.resolve() : next(sections)),
           // The server only knows the new setting names; old ones are resolved here.
           configuration: async (params, token, next) => {
             const answers = await next(params, token);
@@ -139,6 +181,7 @@ class AvenxClient {
       return this.failed(`The Avenx language server could not start: ${error.message}`);
     }
 
+    this.starting = false;
     this.onDidChangeRunning(this.providesDiagnostics);
     this.onDidChangeStatus();
     return true;
@@ -150,6 +193,7 @@ class AvenxClient {
    * @returns {false}
    */
   failed(message) {
+    this.starting = false;
     this.failure = message;
     this.outputChannel.appendLine(`[client] ${message} Save-time avenx check diagnostics are used instead.`);
     this.onDidChangeRunning(false);
@@ -183,6 +227,7 @@ class AvenxClient {
    * @returns {Promise<boolean>} Whether the server is running.
    */
   async restart() {
+    this.announceStart();
     await this.stop();
     return this.start();
   }

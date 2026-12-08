@@ -148,13 +148,35 @@ As soon as the server runs, it takes over diagnostics and the save-time check st
 ```bash
 cd extensions/avenx-vscode
 npm install --install-links
-npm test              # grammar tests
-npm run test:smoke    # starts VS Code with the extension and checks the language server (downloads VS Code once)
+npm test              # unit, grammar and release tests (no VS Code needed)
+npm run test:unit     # only the unit tests (test/unit, a few seconds)
+npm run test:smoke    # the smoke suites in VS Code (downloads VS Code once)
+npm run test:smoke -- restart fallback   # only some smoke suites
 npm run package       # builds the .vsix (needs @vscode/vsce)
 npm run lint          # ESLint
 npm run format        # Prettier (or: npm run format:check)
 npm run typecheck     # tsc against the VS Code API of engines.vscode
 ```
+
+**Unit tests** (`test/unit/*.test.js`, `node:test`) load `extension.js` and `src/` with a stub of the `vscode` module
+(`test/unit/vscodeStub.js`) and of `vscode-languageclient` (`test/unit/languageClientStub.js`): settings resolution,
+the status item, the `avenx check` fallback (with a stub CLI and a recorded `avenx check --json` output), restarts,
+Restricted Mode and deactivation.
+
+**Smoke suites** (`test/smoke/<name>.suite.js`) run in a real VS Code, each with its own copy of `test/smoke/fixture`
+and its own user-data dir:
+
+| Suite        | Checks                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------- |
+| `basic`      | The server starts, reports a diagnostic, completes `count`; the renamed settings still work       |
+| `restart`    | Two quick _Restart Language Server_ commands leave exactly one server process; diagnostics return |
+| `settings`   | `avenx.server.logLevel` and `avenx.coreResolution` restart the server; other settings do not      |
+| `fallback`   | No server: warning status item, `avenx check` diagnostics on save; then the server takes over     |
+| `restricted` | Restricted Mode: the bundled avenx-core is used and `avenx check` never runs                      |
+
+`AVENX_TEST_SERVER_MODULE` replaces the server module only when the extension runs in a test
+(`ExtensionMode.Test`). When a suite fails, the runner prints the end of the "Avenx Language Server" log; all logs are in
+`.vscode-test/suites/<name>/user-data/logs`, and CI uploads them as an artifact.
 
 The local setup with the sibling `language-server` checkout is described in
 [CONTRIBUTING.md](https://github.com/Avenx-JS/vscode-extension/blob/master/CONTRIBUTING.md).
@@ -173,7 +195,9 @@ Layout:
 | `src/settings.js`        | Settings, including the renamed ones                          |
 | `src/cliDiagnostics.js`  | Save-time `avenx check` diagnostics (fallback)                |
 | `syntaxes/`, `snippets/` | Grammar and snippets                                          |
-| `test/`                  | Grammar tests, release checks and the smoke test              |
+| `test/`                  | Grammar tests, release checks                                 |
+| `test/unit/`             | Unit tests with a stubbed `vscode` module                     |
+| `test/smoke/`            | Smoke suites in VS Code and their runner                      |
 | `scripts/release.js`     | The checks the release workflow runs                          |
 
 ### Releasing

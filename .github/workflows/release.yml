@@ -96,11 +96,20 @@ jobs:
             exit 1
           fi
 
-      - name: Grammar and release tests
+      - name: Unit, grammar and release tests
         run: npm test
 
       - name: Smoke test
         run: xvfb-run -a npm run test:smoke
+
+      - name: Upload the smoke test logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-logs
+          path: extensions/avenx-vscode/.vscode-test/suites/*/user-data/logs/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Package
         run: |

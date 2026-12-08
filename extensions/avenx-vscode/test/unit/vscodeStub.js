@@ -1,0 +1,359 @@
+// A small stand-in for the `vscode` module, enough for src/ and extension.js
+// to run under plain Node. `load()` requires a module of the extension with
+// this stub (and optional extra stubs) in place of the real dependencies.
+/** @type {any} Module._load is not typed. */
+const Module = require('module');
+const path = require('path');
+
+const extensionRoot = path.resolve(__dirname, '..', '..');
+
+/** A minimal event: `event(listener)` subscribes, `fire(value)` calls the listeners. */
+function createEvent() {
+  const listeners = new Set();
+  const event = (listener) => {
+    listeners.add(listener);
+    return { dispose: () => listeners.delete(listener) };
+  };
+  event.fire = (value) => [...listeners].map((listener) => listener(value));
+  event.listenerCount = () => listeners.size;
+  return event;
+}
+
+class Position {
+  constructor(line, character) {
+    this.line = line;
+    this.character = character;
+  }
+}
+
+class Range {
+  constructor(start, end) {
+    this.start = start;
+    this.end = end;
+  }
+}
+
+class Diagnostic {
+  constructor(range, message, severity) {
+    this.range = range;
+    this.message = message;
+    this.severity = severity;
+  }
+}
+
+class ThemeColor {
+  constructor(id) {
+    this.id = id;
+  }
+}
+
+class Uri {
+  constructor(scheme, fsPath) {
+    this.scheme = scheme;
+    this.fsPath = fsPath;
+  }
+
+  static file(fsPath) {
+    return new Uri('file', path.resolve(fsPath));
+  }
+
+  static parse(value) {
+    const match = /^file:\/\/(.*)$/.exec(value);
+    return match ? Uri.file(decodeURIComponent(match[1]).replace(/^\/([A-Za-z]:)/, '$1')) : new Uri('other', value);
+  }
+
+  toString() {
+    return this.scheme === 'file' ? `file://${this.fsPath.replace(/\\/g, '/')}` : this.fsPath;
+  }
+}
+
+/**
+ * Settings by scope, as `WorkspaceConfiguration#inspect` reports them. Each
+ * scope maps full keys (`avenx.diagnostics.enable`) to values; `defaults`
+ * comes from package.json.
+ */
+function createConfiguration() {
+  const { contributes } = require(path.join(extensionRoot, 'package.json'));
+  const defaults = Object.fromEntries(
+    Object.entries(contributes.configuration.properties).map(([key, schema]) => [key, schema.default]),
+  );
+
+  const scopes = {
+    globalValue: {},
+    workspaceValue: {},
+    workspaceFolderValue: {},
+    globalLanguageValue: {},
+    workspaceLanguageValue: {},
+    workspaceFolderLanguageValue: {},
+  };
+
+  // The order VS Code applies them in: later wins.
+  const precedence = [
+    'globalValue',
+    'workspaceValue',
+    'workspaceFolderValue',
+    'globalLanguageValue',
+    'workspaceLanguageValue',
+    'workspaceFolderLanguageValue',
+  ];
+
+  return {
+    scopes,
+    defaults,
+    /** Sets `key` (full name) at one scope; `undefined` removes it. */
+    set(scope, key, value) {
+      if (!(scope in scopes)) {
+        throw new Error(`Unknown scope ${scope}`);
+      }
+
+      if (value === undefined) {
+        delete scopes[scope][key];
+      } else {
+        scopes[scope][key] = value;
+      }
+    },
+    reset() {
+      for (const scope of Object.values(scopes)) {
+        for (const key of Object.keys(scope)) {
+          delete scope[key];
+        }
+      }
+    },
+    /** `vscode.workspace.getConfiguration(section)`. */
+    get(section) {
+      const full = (name) => (section ? `${section}.${name}` : name);
+      return {
+        inspect(name) {
+          const key = full(name);
+          const result = { key, defaultValue: defaults[key] };
+
+          for (const scope of precedence) {
+            result[scope] = scopes[scope][key];
+          }
+
+          return result;
+        },
+        get(name, fallback) {
+          const key = full(name);
+
+          for (const scope of [...precedence].reverse()) {
+            if (scopes[scope][key] !== undefined) {
+              return scopes[scope][key];
+            }
+          }
+
+          return key in defaults ? defaults[key] : fallback;
+        },
+      };
+    },
+  };
+}
+
+/** A fake diagnostic collection that records what is set. */
+function createDiagnosticCollection(name) {
+  const entries = new Map();
+  return {
+    name,
+    entries,
+    disposed: false,
+    set(uri, diagnostics) {
+      entries.set(uri.toString(), diagnostics);
+    },
+    delete(uri) {
+      entries.delete(uri.toString());
+    },
+    get(uri) {
+      return entries.get(uri.toString());
+    },
+    clear() {
+      entries.clear();
+    },
+    dispose() {
+      this.disposed = true;
+      entries.clear();
+    },
+  };
+}
+
+/** A fresh stub; every test file gets its own. */
+function createVscodeStub() {
+  const configuration = createConfiguration();
+  const onDidChangeActiveTextEditor = createEvent();
+  const onDidSaveTextDocument = createEvent();
+  const onDidCloseTextDocument = createEvent();
+  const onDidGrantWorkspaceTrust = createEvent();
+  const onDidChangeConfiguration = createEvent();
+  const commands = new Map();
+  const messages = [];
+  const statusBarItems = [];
+  const outputLines = [];
+  const workspaceFolders = [];
+
+  const vscode = {
+    Position,
+    Range,
+    Diagnostic,
+    ThemeColor,
+    Uri,
+    DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2, Hint: 3 },
+    StatusBarAlignment: { Left: 1, Right: 2 },
+    ConfigurationTarget: { Global: 1, Workspace: 2, WorkspaceFolder: 3 },
+    ExtensionMode: { Production: 1, Development: 2, Test: 3 },
+
+    workspace: {
+      isTrusted: true,
+      workspaceFolders,
+      getConfiguration: (section) => configuration.get(section),
+      getWorkspaceFolder(uri) {
+        return workspaceFolders.find(
+          (folder) => uri.fsPath === folder.uri.fsPath || uri.fsPath.startsWith(folder.uri.fsPath + path.sep),
+        );
+      },
+      onDidSaveTextDocument,
+      onDidCloseTextDocument,
+      onDidGrantWorkspaceTrust,
+      onDidChangeConfiguration,
+    },
+
+    window: {
+      activeTextEditor: undefined,
+      onDidChangeActiveTextEditor,
+      createStatusBarItem(id, alignment, priority) {
+        const item = {
+          id,
+          alignment,
+          priority,
+          visible: false,
+          disposed: false,
+          show() {
+            this.visible = true;
+          },
+          dispose() {
+            this.disposed = true;
+          },
+        };
+        statusBarItems.push(item);
+        return item;
+      },
+      createOutputChannel(name) {
+        return {
+          name,
+          appendLine: (line) => outputLines.push(line),
+          show() {},
+          dispose() {},
+        };
+      },
+      /** Answers with `nextChoice`, then resets it. */
+      nextChoice: undefined,
+      async showWarningMessage(message, ...items) {
+        messages.push({ type: 'warning', message, items });
+        const choice = vscode.window.nextChoice;
+        vscode.window.nextChoice = undefined;
+        return choice;
+      },
+      async showInformationMessage(message, ...items) {
+        messages.push({ type: 'information', message, items });
+        return undefined;
+      },
+    },
+
+    languages: {
+      collections: [],
+      createDiagnosticCollection(name) {
+        const collection = createDiagnosticCollection(name);
+        vscode.languages.collections.push(collection);
+        return collection;
+      },
+    },
+
+    commands: {
+      registered: commands,
+      executed: [],
+      registerCommand(id, handler) {
+        commands.set(id, handler);
+        return { dispose: () => commands.delete(id) };
+      },
+      executeCommand(id, ...args) {
+        vscode.commands.executed.push(id);
+        const handler = commands.get(id);
+        return Promise.resolve(handler?.(...args));
+      },
+    },
+
+    // Test helpers, not part of the API.
+    test: {
+      configuration,
+      messages,
+      statusBarItems,
+      outputLines,
+      /** Adds a workspace folder at `fsPath`. */
+      addWorkspaceFolder(fsPath) {
+        workspaceFolders.push({ uri: Uri.file(fsPath), name: path.basename(fsPath), index: workspaceFolders.length });
+      },
+      /** Fires `onDidChangeConfiguration` for the full keys given. */
+      changeConfiguration(...keys) {
+        return onDidChangeConfiguration.fire({
+          affectsConfiguration: (section) => keys.some((key) => key === section || key.startsWith(`${section}.`)),
+        });
+      },
+    },
+  };
+
+  return vscode;
+}
+
+/**
+ * A fake text document.
+ * @param {string} fsPath
+ * @param {object} [options]
+ */
+function createDocument(fsPath, { languageId = 'avenx', text = '' } = {}) {
+  const lines = text.split('\n');
+  return {
+    uri: Uri.file(fsPath),
+    fileName: path.resolve(fsPath),
+    languageId,
+    lineCount: lines.length,
+    lineAt: (line) => ({ text: lines[line] }),
+  };
+}
+
+/**
+ * Requires a file of the extension with `vscode` (and every other name in
+ * `stubs`) replaced. Modules of the extension are loaded fresh each time, so
+ * module-level state does not leak between tests.
+ * @param {string} relativePath From the extension root, e.g. `src/settings.js`.
+ * @param {Record<string, unknown>} stubs `{ vscode, 'vscode-languageclient/node': ... }`
+ */
+function load(relativePath, stubs) {
+  const ownFile = (file) => file.startsWith(extensionRoot) && !file.includes(`${path.sep}node_modules${path.sep}`);
+
+  for (const file of Object.keys(require.cache)) {
+    if (ownFile(file) && !file.includes(`${path.sep}test${path.sep}`)) {
+      delete require.cache[file];
+    }
+  }
+
+  const originalLoad = Module._load;
+  Module._load = function (request, parent, isMain) {
+    if (Object.prototype.hasOwnProperty.call(stubs, request)) {
+      return stubs[request];
+    }
+
+    return originalLoad.call(this, request, parent, isMain);
+  };
+
+  try {
+    return require(path.join(extensionRoot, relativePath));
+  } finally {
+    Module._load = originalLoad;
+  }
+}
+
+module.exports = {
+  createDocument,
+  createEvent,
+  createVscodeStub,
+  extensionRoot,
+  load,
+};

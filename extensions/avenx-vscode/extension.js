@@ -23,6 +23,7 @@ async function activate(context) {
     // Server diagnostics replace the CLI's, so no diagnostic shows up twice.
     onDidChangeRunning: (providesDiagnostics) => cli.setActive(!providesDiagnostics),
     onDidChangeStatus: () => statusItem?.update(),
+    testMode: context.extensionMode === vscode.ExtensionMode.Test,
   });
   avenxClient = client;
   const statusItem = new StatusItem(client);
@@ -33,11 +34,13 @@ async function activate(context) {
     queue = queue.then(task, task);
     return queue;
   };
-  const restart = (reason) =>
-    enqueue(async () => {
+  const restart = (reason) => {
+    client.announceStart();
+    return enqueue(async () => {
       outputChannel.appendLine(`[client] Restarting the server: ${reason}.`);
       await client.restart();
     });
+  };
 
   context.subscriptions.push(
     outputChannel,
@@ -58,7 +61,7 @@ async function activate(context) {
     vscode.commands.registerCommand('avenx.showServerVersion', () => showServerVersion(client)),
   );
 
-  statusItem.update();
+  client.announceStart();
   await enqueue(() => client.start());
 
   return {
@@ -69,6 +72,11 @@ async function activate(context) {
     /** Why the server could not start, if it could not. */
     get failure() {
       return client.failure;
+    },
+    /** What the status bar item shows, for tests. */
+    get status() {
+      const { text, tooltip, backgroundColor } = statusItem.item;
+      return { text, tooltip, warning: backgroundColor !== undefined };
     },
     /** Waits until queued starts and restarts are done. */
     ready: () => queue,

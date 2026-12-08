@@ -1,0 +1,30 @@
+{
+  "diagnostics": [
+    {
+      "file": "src/components/card.component.js",
+      "line": 4,
+      "column": 9,
+      "length": 7,
+      "severity": "error",
+      "code": "AVX_E12",
+      "message": "\"missing\" is not declared in the component."
+    },
+    {
+      "file": "src/components/card.component.js",
+      "line": 1,
+      "column": 1,
+      "severity": "warning",
+      "code": "AVX_W03",
+      "message": "The state key \"count\" is never used."
+    },
+    {
+      "file": "src/components/other.component.js",
+      "line": 2,
+      "column": 3,
+      "severity": "error",
+      "code": "AVX_E01",
+      "message": "Belongs to another file."
+    }
+  ],
+  "summary": { "errors": 2, "warnings": 1 }
+}

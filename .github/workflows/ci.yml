@@ -15,16 +15,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Grammar tests and the @vscode/test-electron smoke test: the extension
-  # activates, the language server starts and a fixture diagnostic arrives.
+  # Unit and grammar tests on every OS; the @vscode/test-electron smoke
+  # suites (test/smoke/*.suite.js) on Linux and Windows.
   test:
-    name: Grammar + smoke test (${{ matrix.os }})
+    name: Unit + grammar + smoke test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            smoke: true
+          - os: windows-latest
+            smoke: true
 
     steps:
       # The extension depends on the server as a sibling checkout
@@ -51,25 +56,37 @@ jobs:
         working-directory: vscode-extension/extensions/avenx-vscode
         run: npm install --install-links
 
-      - name: Grammar tests
+      - name: Unit, grammar and release tests
         working-directory: vscode-extension/extensions/avenx-vscode
         run: npm test
 
       - name: Cache VS Code
+        if: matrix.smoke
         uses: actions/cache@v6
         with:
           path: vscode-extension/extensions/avenx-vscode/.vscode-test/vscode-*
           key: vscode-${{ runner.os }}-${{ hashFiles('vscode-extension/extensions/avenx-vscode/package.json') }}
 
       - name: Smoke test (Linux)
-        if: runner.os == 'Linux'
+        if: matrix.smoke && runner.os == 'Linux'
         working-directory: vscode-extension/extensions/avenx-vscode
         run: xvfb-run -a npm run test:smoke
 
       - name: Smoke test
-        if: runner.os != 'Linux'
+        if: matrix.smoke && runner.os != 'Linux'
         working-directory: vscode-extension/extensions/avenx-vscode
         run: npm run test:smoke
+
+      # The extension host and "Avenx Language Server" logs of every suite;
+      # the job log only has the assertion and the end of the server log.
+      - name: Upload the smoke test logs
+        if: failure() && matrix.smoke
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-logs-${{ matrix.os }}
+          path: vscode-extension/extensions/avenx-vscode/.vscode-test/suites/*/user-data/logs/
+          if-no-files-found: ignore
+          retention-days: 14
 
   # ESLint, Prettier and the JSDoc type check against the VS Code API of
   # engines.vscode (@types/vscode is pinned to it). ESLint 10 needs
