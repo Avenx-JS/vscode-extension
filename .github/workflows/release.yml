@@ -139,7 +139,7 @@ jobs:
           node-version: 22
 
       - name: Download the .vsix
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: vsix
 
@@ -172,7 +172,7 @@ jobs:
           node-version: 22
 
       - name: Download the .vsix
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: vsix
           path: ${{ runner.temp }}/vsix
