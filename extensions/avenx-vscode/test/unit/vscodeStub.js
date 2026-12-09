@@ -187,6 +187,8 @@ function createVscodeStub() {
   const messages = [];
   const statusBarItems = [];
   const outputLines = [];
+  /** One entry (`preserveFocus`) per `show` of an output channel. */
+  const outputShows = [];
   const workspaceFolders = [];
 
   const vscode = {
@@ -239,7 +241,7 @@ function createVscodeStub() {
         return {
           name,
           appendLine: (line) => outputLines.push(line),
-          show() {},
+          show: (preserveFocus) => outputShows.push(preserveFocus),
           dispose() {},
         };
       },
@@ -286,6 +288,7 @@ function createVscodeStub() {
       messages,
       statusBarItems,
       outputLines,
+      outputShows,
       /** Adds a workspace folder at `fsPath`. */
       addWorkspaceFolder(fsPath) {
         workspaceFolders.push({ uri: Uri.file(fsPath), name: path.basename(fsPath), index: workspaceFolders.length });

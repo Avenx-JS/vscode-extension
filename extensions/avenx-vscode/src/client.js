@@ -7,6 +7,8 @@ const settings = require('./settings');
 const StatusRequest = new RequestType('avenx/status');
 /** `avenx/statusChanged`: projects changed; ask `avenx/status` again. */
 const StatusChangedNotification = new NotificationType('avenx/statusChanged');
+/** `avenx/showOutput`: the user chose "Show Output" on an error message of the server. */
+const ShowOutputNotification = new NotificationType('avenx/showOutput');
 
 const CLIENT_ID = 'avenx';
 const CLIENT_NAME = 'Avenx Language Server';
@@ -176,7 +178,10 @@ class AvenxClient {
 
     try {
       await client.start();
-      this.disposables.push(client.onNotification(StatusChangedNotification, () => this.onDidChangeStatus()));
+      this.disposables.push(
+        client.onNotification(StatusChangedNotification, () => this.onDidChangeStatus()),
+        client.onNotification(ShowOutputNotification, () => this.outputChannel.show(true)),
+      );
     } catch (error) {
       return this.failed(`The Avenx language server could not start: ${error.message}`);
     }

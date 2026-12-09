@@ -339,6 +339,14 @@ describe('extension', () => {
       await flush();
       assert.strictEqual(statusItem().text, '$(check) Avenx 2.0.0 (workspace)');
     });
+
+    it('shows the output on avenx/showOutput, without taking the focus', async () => {
+      const api = await activate();
+      await flush();
+      assert.deepStrictEqual(vscode.test.outputShows, []);
+      api.client.notificationHandlers.get('avenx/showOutput')();
+      assert.deepStrictEqual(vscode.test.outputShows, [true]);
+    });
   });
 
   describe('Avenx: Show Server Version', () => {

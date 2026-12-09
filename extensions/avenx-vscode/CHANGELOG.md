@@ -21,6 +21,8 @@ diagnostics; they predate this changelog.
   selection, semantic highlighting, formatting and code actions** for `*.component.js`, `*.page.js`, `*.bridge.js`,
   `*.guard.js`, their stylesheets and `avenx.config.json`, from the language server.
 - **Status bar item** with the server state and the `avenx-core` in use; clicking it opens the output.
+- **Show Output** on the server's error messages (e.g. a `.prettierrc` that cannot be read) opens the output
+  (`avenx/showOutput`).
 - **Commands** _Avenx: Restart Language Server_, _Avenx: Show Output_ and _Avenx: Show Server Version_.
 - **Settings** `avenx.diagnostics.*`, `avenx.completion.snippets`, `avenx.format.enable`, `avenx.coreResolution`,
   `avenx.server.logLevel` and `avenx.trace.server`.
