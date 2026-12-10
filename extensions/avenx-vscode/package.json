@@ -285,7 +285,12 @@
         "title": "Show Server Version",
         "category": "Avenx"
       }
-    ]
+    ],
+    "configurationDefaults": {
+      "[avenx]": {
+        "editor.linkedEditing": true
+      }
+    }
   },
   "scripts": {
     "test": "npm run test:unit && node test/run-tests.js && node test/compiler-tags.test.js && node test/release.test.js",

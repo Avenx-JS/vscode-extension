@@ -40,9 +40,53 @@ async function run() {
     'The state key "count" is not offered as a completion.',
   );
 
+  await linkedEditing(uri);
   await renamedSettingsStillWork(uri);
 
   console.log(`Avenx smoke suite "basic" passed (${serverInfo.name} ${serverInfo.version}).`);
+}
+
+/**
+ * Linked editing (#6): on by default for Avenx files in a fresh profile, so
+ * the editor asks the server; the server links the fixture's `<div>` and
+ * `</div>`. `"[avenx]": { "editor.linkedEditing": false }` turns it off.
+ */
+async function linkedEditing(uri) {
+  const editorConfig = () => vscode.workspace.getConfiguration('editor', { uri, languageId: 'avenx' });
+  assert.strictEqual(editorConfig().get('linkedEditing'), true, 'editor.linkedEditing is not on for [avenx].');
+
+  // The command the editor itself runs (VS Code 1.91 has no public `vscode.`
+  // alias). It answers with editor ranges: 1-based lines and columns.
+  /** @type {{ ranges: { startLineNumber: number, startColumn: number, endLineNumber: number, endColumn: number }[] } | undefined} */
+  const linked = await vscode.commands.executeCommand(
+    '_executeLinkedEditingProvider',
+    uri,
+    new vscode.Position(2, 2), // in `<div>`
+  );
+  assert.ok(linked, 'The server returned no linked editing ranges for <div>.');
+  const ranges = linked.ranges.map((range) => [
+    range.startLineNumber - 1,
+    range.startColumn - 1,
+    range.endLineNumber - 1,
+    range.endColumn - 1,
+  ]);
+  assert.deepStrictEqual(ranges, [
+    [2, 1, 2, 4], // <div>
+    [4, 2, 4, 5], // </div>
+  ]);
+
+  const target = vscode.ConfigurationTarget.Workspace;
+
+  try {
+    await editorConfig().update('linkedEditing', false, target, true);
+    assert.strictEqual(
+      editorConfig().get('linkedEditing'),
+      false,
+      '"[avenx]": { "editor.linkedEditing": false } is ignored.',
+    );
+  } finally {
+    await editorConfig().update('linkedEditing', undefined, target, true);
+  }
 }
 
 /**

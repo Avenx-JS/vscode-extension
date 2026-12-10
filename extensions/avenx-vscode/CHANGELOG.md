@@ -29,6 +29,8 @@ diagnostics; they predate this changelog.
 - **Setting** `avenx.diagnostics.typeCheck` (`off`, `warning`, `error`; default `off`): TypeScript type errors in
   action bodies and expressions, from the language server.
 - **Workspace trust:** in Restricted Mode the server uses its bundled `avenx-core` and `avenx check` never runs.
+- **Linked editing** of open and close tag names (`textDocument/linkedEditingRange`), on by default for Avenx files:
+  the extension sets `"[avenx]": { "editor.linkedEditing": true }`. Set it to `false` to turn it off.
 - **Repeated crashes:** after the 5th crash in 3 minutes the server stays stopped; the status item and _Avenx: Show
   Server Version_ say why, and one notification offers _Show Output_, _Restart Server_ and _Report Issue_ (a prefilled
   server issue with the versions in use).

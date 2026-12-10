@@ -13,6 +13,8 @@ From the language server, as you type:
 - **Completion** of state keys, computed values, actions, components, compiler tags and attributes.
 - **Hover, go to definition, find references and rename** for template symbols, components and style blocks.
 - **Outline, folding and smart selection**, and **semantic highlighting**.
+- **Linked editing:** renaming an open tag (`<user-card>`) renames its close tag (`</user-card>`) as you type. On by
+  default for Avenx files; see [Settings](#settings) to turn it off.
 - **Formatting** with Prettier and the avenx-core plugin.
 - **Code actions:** quick fixes for common diagnostics, extract into `<computed>`, extract a component.
 
@@ -105,6 +107,17 @@ To format on save with this extension:
 }
 ```
 
+Linked editing of tag names is on for Avenx files by default (the extension sets `"[avenx]": { "editor.linkedEditing":
+true }`). To turn it off:
+
+```json
+{
+  "[avenx]": {
+    "editor.linkedEditing": false
+  }
+}
+```
+
 ### Renamed settings
 
 Version 0.2.0 renamed two settings. The old names still work and show a deprecation hint:
@@ -177,7 +190,7 @@ and its own user-data dir:
 
 | Suite        | Checks                                                                                            |
 | ------------ | ------------------------------------------------------------------------------------------------- |
-| `basic`      | The server starts, reports a diagnostic, completes `count`; the renamed settings still work       |
+| `basic`      | Server starts, reports a diagnostic, completes `count`, links tag names; renamed settings work    |
 | `restart`    | Two quick _Restart Language Server_ commands leave exactly one server process; diagnostics return |
 | `settings`   | `avenx.server.logLevel` and `avenx.coreResolution` restart the server; other settings do not      |
 | `fallback`   | No server: warning status item, `avenx check` diagnostics on save; then the server takes over     |
