@@ -99,6 +99,7 @@ Clicking the Avenx status bar item opens the output too.
 | `avenx.diagnostics.accessibility`      | `true`      | Report accessibility problems (`AVX_W65`…`AVX_W75`).                                          |
 | `avenx.diagnostics.componentTagNaming` | `true`      | Report component tags in the wrong casing.                                                    |
 | `avenx.diagnostics.typeCheck`          | `off`       | `off`, `warning` or `error`: report TypeScript type errors in action bodies and expressions.  |
+| `avenx.diagnostics.css`                | `true`      | Report CSS problems in stylesheet sections and `style` attributes.                            |
 | `avenx.completion.snippets`            | `true`      | Offer snippet completions from the language server.                                           |
 | `avenx.format.enable`                  | `true`      | Format Avenx files with Prettier and the avenx-core plugin.                                   |
 | `avenx.coreResolution`                 | `workspace` | `workspace`: the project's `avenx-core` when supported; `bundled`: always the server's own.   |

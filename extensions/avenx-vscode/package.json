@@ -200,6 +200,12 @@
           "scope": "resource",
           "markdownDescription": "Report TypeScript type errors (`avenx(ts)`, codes `TS<number>`) in action bodies and expressions. `// @ts-ignore` silences the next line."
         },
+        "avenx.diagnostics.css": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Report CSS problems (`avenx(css)`: unknown properties, missing `;`, empty rules, …) in stylesheet sections and `style` attributes."
+        },
         "avenx.completion.snippets": {
           "type": "boolean",
           "default": true,

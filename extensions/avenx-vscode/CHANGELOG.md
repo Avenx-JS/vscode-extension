@@ -28,6 +28,9 @@ diagnostics; they predate this changelog.
   `avenx.server.logLevel` and `avenx.trace.server`.
 - **Setting** `avenx.diagnostics.typeCheck` (`off`, `warning`, `error`; default `off`): TypeScript type errors in
   action bodies and expressions, from the language server.
+- **CSS in stylesheets and `style` attributes** from the language server: property and value completion, hover
+  documentation, color swatches with the color picker and CSS validation. **Setting** `avenx.diagnostics.css`
+  (default `true`) turns the validation off.
 - **Workspace trust:** in Restricted Mode the server uses its bundled `avenx-core` and `avenx check` never runs.
 - **Linked editing** of open and close tag names (`textDocument/linkedEditingRange`), on by default for Avenx files:
   the extension sets `"[avenx]": { "editor.linkedEditing": true }`. Set it to `false` to turn it off.

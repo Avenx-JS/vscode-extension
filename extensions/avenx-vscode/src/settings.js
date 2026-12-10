@@ -67,6 +67,7 @@ function serverSettings(scope) {
       accessibility: get('diagnostics.accessibility', scope) !== false,
       componentTagNaming: get('diagnostics.componentTagNaming', scope) !== false,
       typeCheck: TYPE_CHECK_LEVELS.includes(typeCheck) ? typeCheck : 'off',
+      css: get('diagnostics.css', scope) !== false,
     },
     completion: {
       snippets: get('completion.snippets', scope) !== false,
