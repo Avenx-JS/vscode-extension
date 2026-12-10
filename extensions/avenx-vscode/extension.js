@@ -2,6 +2,7 @@ const vscode = require('vscode');
 const { AvenxClient } = require('./src/client');
 const { CliDiagnostics } = require('./src/cliDiagnostics');
 const { StatusItem } = require('./src/status');
+const { ModuleSnippets } = require('./src/moduleSnippets');
 const settings = require('./src/settings');
 
 /** @type {AvenxClient | undefined} */
@@ -46,6 +47,7 @@ async function activate(context) {
     outputChannel,
     cli,
     statusItem,
+    new ModuleSnippets(),
     vscode.workspace.onDidSaveTextDocument((document) => cli.onDidSave(document)),
     vscode.workspace.onDidCloseTextDocument((document) => cli.onDidClose(document)),
     vscode.workspace.onDidGrantWorkspaceTrust(() => restart('the workspace is trusted now')),

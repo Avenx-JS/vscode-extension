@@ -88,6 +88,81 @@ describe('extension', () => {
     });
   });
 
+  describe('app files, bridges and guards (JavaScript documents)', () => {
+    const bridge = () => createDocument('/p/session.bridge.js', { languageId: 'javascript' });
+    const component = () => createDocument('/p/card.component.js');
+
+    /** Calls a middleware hook like the library: the document, other arguments, `next` last. */
+    async function call(api, name, document) {
+      const calls = [];
+      const next = (...args) => {
+        calls.push(args);
+        return 'from the server';
+      };
+      const result = await api.client.clientOptions.middleware[name](document, 'position', 'token', next);
+      return { result, calls };
+    }
+
+    it('the server gets them', async () => {
+      const api = await activate();
+      assert.ok(
+        api.client.clientOptions.documentSelector.some(
+          (filter) => filter.language === 'javascript' && filter.pattern === '**/*.{app,bridge,guard}.js',
+        ),
+      );
+    });
+
+    it('what TypeScript answers there is dropped from the server: nothing shows up twice', async () => {
+      const api = await activate();
+      const { MODULE_FILTERED_MIDDLEWARE } = load('src/client.js', { vscode, 'vscode-languageclient/node': lsp });
+
+      for (const name of [
+        'provideHover',
+        'provideCompletionItem',
+        'provideSignatureHelp',
+        'provideDocumentHighlights',
+      ]) {
+        assert.ok(MODULE_FILTERED_MIDDLEWARE.includes(name), name);
+      }
+
+      for (const name of MODULE_FILTERED_MIDDLEWARE) {
+        const { result, calls } = await call(api, name, bridge());
+        assert.strictEqual(result, null, name);
+        assert.deepStrictEqual(calls, [], `${name} was sent to the server`);
+      }
+    });
+
+    it('components and pages keep every server answer', async () => {
+      const api = await activate();
+      const document = component();
+      const { result, calls } = await call(api, 'provideHover', document);
+      assert.strictEqual(result, 'from the server');
+      assert.deepStrictEqual(calls, [[document, 'position', 'token']]);
+    });
+
+    it('Avenx diagnostics, definition, references and document links stay with the server', async () => {
+      const api = await activate();
+      const { middleware } = api.client.clientOptions;
+
+      for (const name of [
+        'provideDiagnostics',
+        'provideDefinition',
+        'provideReferences',
+        'provideImplementation',
+        'provideDocumentLinks',
+        'provideCodeActions',
+      ]) {
+        assert.strictEqual(middleware[name], undefined, `${name} is filtered`);
+      }
+    });
+
+    it('the bridge and guard snippets are registered', async () => {
+      await activate();
+      assert.strictEqual(vscode.languages.completionProviders.length, 1);
+      assert.match(vscode.languages.completionProviders[0].selector.pattern, /bridge,guard/);
+    });
+  });
+
   describe('Avenx: Restart Language Server', () => {
     it('two quick restarts run one after the other: never two servers at once', async () => {
       const api = await activate();

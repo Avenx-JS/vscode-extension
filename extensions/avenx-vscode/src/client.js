@@ -9,7 +9,7 @@ const {
   TransportKind,
 } = require('vscode-languageclient/node');
 const settings = require('./settings');
-const { DOCUMENT_SELECTOR } = require('./avenxFiles');
+const { DOCUMENT_SELECTOR, isModuleDocument } = require('./avenxFiles');
 const { version: extensionVersion } = require('../package.json');
 
 /** `avenx/status` of avenx-language-server: the server and the avenx-core of each project. */
@@ -82,6 +82,52 @@ function reportIssueUri({ server, cores, reason }) {
   // encodeURIComponent, not URLSearchParams: Uri would keep its `+` for a space as a `+`.
   const title = 'The language server crashes repeatedly';
   return vscode.Uri.parse(`${REPORT_ISSUE_URL}?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`);
+}
+
+/**
+ * Requests TypeScript answers in app files, bridges and guards (they are
+ * `javascript` documents): the server's answers for them are dropped, so
+ * nothing shows up twice. What TypeScript cannot do stays with the server:
+ * Avenx diagnostics and their code actions, definition, references and
+ * implementation into components and templates, document links.
+ *
+ * The client owns this filter rather than the server, so editors without
+ * their own TypeScript server can still get everything from it.
+ */
+const MODULE_FILTERED_MIDDLEWARE = Object.freeze([
+  'provideHover',
+  'provideCompletionItem',
+  'provideSignatureHelp',
+  'provideDocumentHighlights',
+  'provideDocumentSymbols',
+  'provideFoldingRanges',
+  'provideSelectionRanges',
+  'provideDocumentSemanticTokens',
+  'provideDocumentSemanticTokensEdits',
+  'provideDocumentRangeSemanticTokens',
+  'provideDocumentFormattingEdits',
+  'provideDocumentRangeFormattingEdits',
+  'provideOnTypeFormattingEdits',
+  'provideLinkedEditingRange',
+  'provideInlayHints',
+]);
+
+/**
+ * Middleware that answers MODULE_FILTERED_MIDDLEWARE requests for app files,
+ * bridges and guards with nothing and passes everything else on. Each hook
+ * gets the document first and `next` last.
+ * @returns {Record<string, (...args: any[]) => any>}
+ */
+function moduleMiddleware() {
+  return Object.fromEntries(
+    MODULE_FILTERED_MIDDLEWARE.map((name) => [
+      name,
+      (document, ...rest) => {
+        const next = rest.pop();
+        return isModuleDocument(document) ? null : next(document, ...rest);
+      },
+    ]),
+  );
 }
 
 /**
@@ -251,6 +297,7 @@ class AvenxClient {
       },
       synchronize: { configurationSection: 'avenx' },
       middleware: {
+        ...moduleMiddleware(),
         workspace: {
           didChangeConfiguration: (sections, next) => (client === this.retiring ? Promise.resolve() : next(sections)),
           // The server only knows the new setting names; old ones are resolved here.
@@ -409,6 +456,7 @@ class AvenxClient {
 module.exports = {
   AvenxClient,
   DOCUMENT_SELECTOR,
+  MODULE_FILTERED_MIDDLEWARE,
   debugPort,
   isDebugging,
   reportIssueUri,

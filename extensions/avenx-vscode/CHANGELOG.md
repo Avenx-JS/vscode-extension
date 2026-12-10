@@ -40,6 +40,17 @@ diagnostics; they predate this changelog.
 
 ### Changed — which files are Avenx files
 
+- **Bridges and guards are JavaScript again** (#11): `*.bridge.js` and `*.guard.js` no longer use the Avenx language,
+  so VS Code's TypeScript features work in them (completion, hover, signature help, auto imports, updating imports on
+  file moves, `// @ts-check`, formatting, refactorings). They still go to the language server, together with
+  `*.app.js`, which it did not get before: Avenx diagnostics, go to definition into components, references from
+  templates and links of imports. The server's completion, hover, signature help, highlights and semantic tokens are
+  dropped for these files, so nothing shows up twice.
+- Bridges and guards now show VS Code's JavaScript file icon instead of the Avenx one.
+- The **`avx-bridge` and `avx-guard` snippets** are offered only in `*.bridge.js` and `*.guard.js` files (no longer in
+  components and pages), and insert the current forms: `export default bridge({ … })` and a class extending
+  `AvenxGuard`.
+
 - The language server and the status item take exactly the files in the `avenx` language (plus `avenx.config.json`).
   A `*.page.css` mapped to another language with `files.associations` is no longer sent to the server.
 - The extension no longer activates on a workspace that only contains `*.page.css` files: it starts when an Avenx file

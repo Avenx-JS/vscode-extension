@@ -45,8 +45,6 @@
         "extensions": [
           ".component.js",
           ".page.js",
-          ".bridge.js",
-          ".guard.js",
           ".component.css",
           ".page.css"
         ],

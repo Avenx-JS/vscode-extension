@@ -15,5 +15,5 @@
     "maxNodeModuleJsDepth": 0
   },
   "include": ["extension.js", "src/**/*.js", "scripts/**/*.js", "test/**/*.js"],
-  "exclude": ["node_modules", ".vscode-test", "test/smoke/fixture"]
+  "exclude": ["node_modules", ".vscode-test", "test/smoke/fixture", "test/smoke/modules-fixture"]
 }

@@ -27,9 +27,15 @@ class Position {
 }
 
 class Range {
-  constructor(start, end) {
-    this.start = start;
-    this.end = end;
+  /** `new Range(start, end)` or `new Range(startLine, startCharacter, endLine, endCharacter)`. */
+  constructor(...args) {
+    if (args.length === 4) {
+      this.start = new Position(args[0], args[1]);
+      this.end = new Position(args[2], args[3]);
+    } else {
+      this.start = args[0];
+      this.end = args[1];
+    }
   }
 }
 
@@ -38,6 +44,19 @@ class Diagnostic {
     this.range = range;
     this.message = message;
     this.severity = severity;
+  }
+}
+
+class CompletionItem {
+  constructor(label, kind) {
+    this.label = label;
+    this.kind = kind;
+  }
+}
+
+class SnippetString {
+  constructor(value) {
+    this.value = value;
   }
 }
 
@@ -195,6 +214,9 @@ function createVscodeStub() {
     Position,
     Range,
     Diagnostic,
+    CompletionItem,
+    CompletionItemKind: { Snippet: 27 },
+    SnippetString,
     ThemeColor,
     Uri,
     DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2, Hint: 3 },
@@ -277,6 +299,17 @@ function createVscodeStub() {
 
     languages: {
       collections: [],
+      /** `{ selector, provider, disposed }` per registered completion provider. */
+      completionProviders: [],
+      registerCompletionItemProvider(selector, provider) {
+        const entry = { selector, provider, disposed: false };
+        vscode.languages.completionProviders.push(entry);
+        return {
+          dispose() {
+            entry.disposed = true;
+          },
+        };
+      },
       createDiagnosticCollection(name) {
         const collection = createDiagnosticCollection(name);
         vscode.languages.collections.push(collection);

@@ -14,6 +14,7 @@ export default [
       '**/*.vsix',
       // The smoke test's Avenx project (components are markup, not JavaScript).
       'test/smoke/fixture/',
+      'test/smoke/modules-fixture/',
     ],
   },
 

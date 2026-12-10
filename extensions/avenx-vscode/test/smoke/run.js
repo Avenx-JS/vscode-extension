@@ -27,6 +27,7 @@ const NO_SERVER = path.join(os.tmpdir(), 'avenx-smoke-no-such-server', 'avenx-la
 /**
  * @typedef {object} Suite
  * @property {string} name `test/smoke/<name>.suite.js`
+ * @property {string} [fixture] The project under test/smoke to copy (default: `fixture`).
  * @property {boolean} [untrusted] Open the workspace in Restricted Mode.
  * @property {boolean} [workspaceCore] Install the extension's avenx-core into the workspace's node_modules.
  * @property {boolean} [stubCli] Install test/smoke/stub-cli.js as the project's `avenx` CLI.
@@ -41,6 +42,7 @@ const SUITES = [
   { name: 'settings', workspaceCore: true },
   { name: 'fallback', stubCli: true, env: { AVENX_TEST_SERVER_MODULE: NO_SERVER } },
   { name: 'crash', stubCli: true },
+  { name: 'modules', fixture: 'modules-fixture', workspaceCore: true },
   {
     name: 'restricted',
     untrusted: true,
@@ -63,7 +65,7 @@ const SUITES = [
  */
 function createWorkspace(suite) {
   const workspace = fs.mkdtempSync(path.join(os.tmpdir(), `avenx-smoke-${suite.name}-`));
-  fs.cpSync(path.join(__dirname, 'fixture'), workspace, { recursive: true });
+  fs.cpSync(path.join(__dirname, suite.fixture ?? 'fixture'), workspace, { recursive: true });
 
   if (suite.workspaceCore) {
     for (const name of ['avenx-core', 'acorn']) {

@@ -28,13 +28,24 @@ Without the server:
 
 ## Supported files
 
-`*.component.js`, `*.page.js`, `*.bridge.js`, `*.guard.js`, `*.component.css` and `*.page.css` use the Avenx
-language. The language server also reads `avenx.config.json`.
+| Files                                   | Language   | What you get                                                                                             |
+| --------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------- |
+| `*.component.js`, `*.page.js`           | Avenx      | Everything in [Features](#features), from the language server                                            |
+| `*.component.css`, `*.page.css`         | Avenx      | Diagnostics, completion, navigation and formatting for stylesheets, from the language server             |
+| `*.app.js`, `*.bridge.js`, `*.guard.js` | JavaScript | VS Code's JavaScript features (TypeScript); plus Avenx diagnostics, navigation and links from the server |
+| `avenx.config.json`                     | JSON       | Read by the language server                                                                              |
 
-You don't need a `files.associations` entry for these files. The extension goes by the language VS Code gives a file:
-the language server, the status bar item and the snippets only see files in the Avenx language. If you map one of them
-to another language (e.g. `"*.page.css": "css"`), the server leaves it alone; the save-time `avenx check` fallback
-goes by file name and still reports on it.
+You don't need a `files.associations` entry for these files.
+
+App files, bridges and guards are plain JavaScript modules, so they keep the JavaScript language: completion, hover,
+signature help, imports, refactorings and formatting come from VS Code's built-in TypeScript support. The language
+server adds what TypeScript cannot know (Avenx diagnostics, go to definition into components, references from
+templates, links of imports) and stays out of the rest, so nothing shows up twice. They get VS Code's JavaScript file
+icon.
+
+The extension goes by the language VS Code gives a file. If you map an Avenx file to another language (e.g.
+`"*.page.css": "css"`), the language server leaves it alone; the save-time `avenx check` fallback goes by file name
+and still reports on it.
 
 The extension starts when you open an Avenx file or a folder with an `avenx.config.json`.
 
@@ -150,8 +161,6 @@ bar item turns yellow and says why, the save-time check takes over, and a notifi
 | ------------------- | -------------------------- |
 | `avx-component`     | An Avenx component         |
 | `avx-page`          | An Avenx page              |
-| `avx-bridge`        | An Avenx bridge            |
-| `avx-guard`         | An Avenx guard             |
 | `avx-if`            | A conditional compiler tag |
 | `avx-for`           | A loop compiler tag        |
 | `avx-suspense`      | A suspense block           |
@@ -164,6 +173,13 @@ bar item turns yellow and says why, the save-time check takes over, and a notifi
 | `avx-event`         | An event binding           |
 | `avx-css`           | A scoped `<@css>` block    |
 | `avx-global`        | A `<@global>` block        |
+
+In bridges and guards (JavaScript files):
+
+| Prefix       | Inserts                                             |
+| ------------ | --------------------------------------------------- |
+| `avx-bridge` | A bridge built on `bridge()`, in `*.bridge.js` only |
+| `avx-guard`  | An `AvenxGuard` class, in `*.guard.js` only         |
 
 ## Development
 
@@ -186,7 +202,7 @@ the status item, the `avenx check` fallback (with a stub CLI and a recorded `ave
 Restricted Mode and deactivation.
 
 **Smoke suites** (`test/smoke/<name>.suite.js`) run in a real VS Code, each with its own copy of `test/smoke/fixture`
-and its own user-data dir:
+(`modules`: `test/smoke/modules-fixture`) and its own user-data dir:
 
 | Suite        | Checks                                                                                            |
 | ------------ | ------------------------------------------------------------------------------------------------- |
@@ -195,6 +211,7 @@ and its own user-data dir:
 | `settings`   | `avenx.server.logLevel` and `avenx.coreResolution` restart the server; other settings do not      |
 | `fallback`   | No server: warning status item, `avenx check` diagnostics on save; then the server takes over     |
 | `crash`      | The server is killed 5 times: restarted 4 times, then failure, fallback and one notification      |
+| `modules`    | Bridges, guards, app files stay JavaScript: TS completion, one hover, definition via the server   |
 | `restricted` | Restricted Mode: the bundled avenx-core is used and `avenx check` never runs                      |
 
 `AVENX_TEST_SERVER_MODULE` replaces the server module only when the extension runs in a test
@@ -220,6 +237,7 @@ Layout:
 | `extension.js`           | Activation, commands, restarts, hand-over to the CLI fallback |
 | `src/client.js`          | The language client (node IPC), restarts after crashes        |
 | `src/avenxFiles.js`      | Which files are Avenx files: selector, status, activation     |
+| `src/moduleSnippets.js`  | The `avx-bridge` / `avx-guard` snippets in JavaScript files   |
 | `src/status.js`          | The status bar item (`avenx/status`)                          |
 | `src/settings.js`        | Settings, including the renamed ones                          |
 | `src/cliDiagnostics.js`  | Save-time `avenx check` diagnostics (fallback)                |

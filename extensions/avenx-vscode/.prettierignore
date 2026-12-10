@@ -4,3 +4,4 @@ node_modules/
 package-lock.json
 # The smoke test's Avenx project, kept as written (components are markup, not JavaScript).
 test/smoke/fixture/
+test/smoke/modules-fixture/
