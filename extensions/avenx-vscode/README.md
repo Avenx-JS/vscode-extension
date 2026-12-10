@@ -29,7 +29,12 @@ Without the server:
 `*.component.js`, `*.page.js`, `*.bridge.js`, `*.guard.js`, `*.component.css` and `*.page.css` use the Avenx
 language. The language server also reads `avenx.config.json`.
 
-You don't need a `files.associations` entry for these files.
+You don't need a `files.associations` entry for these files. The extension goes by the language VS Code gives a file:
+the language server, the status bar item and the snippets only see files in the Avenx language. If you map one of them
+to another language (e.g. `"*.page.css": "css"`), the server leaves it alone; the save-time `avenx check` fallback
+goes by file name and still reports on it.
+
+The extension starts when you open an Avenx file or a folder with an `avenx.config.json`.
 
 ## Requirements
 
@@ -122,6 +127,10 @@ Highlighting and snippets keep working. In a trusted workspace, saving an Avenx 
 
 As soon as the server runs, it takes over diagnostics and the save-time check stops, so no diagnostic shows up twice.
 
+If the server crashes, it is restarted, up to 4 times in 3 minutes. After the 5th crash it stays stopped: the status
+bar item turns yellow and says why, the save-time check takes over, and a notification offers **Show Output**,
+**Restart Server** and **Report Issue** (a prefilled issue on the language server with the versions in use).
+
 ## Snippets
 
 | Prefix              | Inserts                    |
@@ -172,6 +181,7 @@ and its own user-data dir:
 | `restart`    | Two quick _Restart Language Server_ commands leave exactly one server process; diagnostics return |
 | `settings`   | `avenx.server.logLevel` and `avenx.coreResolution` restart the server; other settings do not      |
 | `fallback`   | No server: warning status item, `avenx check` diagnostics on save; then the server takes over     |
+| `crash`      | The server is killed 5 times: restarted 4 times, then failure, fallback and one notification      |
 | `restricted` | Restricted Mode: the bundled avenx-core is used and `avenx check` never runs                      |
 
 `AVENX_TEST_SERVER_MODULE` replaces the server module only when the extension runs in a test
@@ -182,15 +192,21 @@ The local setup with the sibling `language-server` checkout is described in
 [CONTRIBUTING.md](https://github.com/Avenx-JS/vscode-extension/blob/master/CONTRIBUTING.md).
 
 The language server is a regular dependency (`avenx-language-server`) and is not bundled: it ships in the `.vsix`
-under `node_modules`. Press F5 in VS Code with the extension folder open to run an Extension Development Host. The
-`debug` launch starts the server with `--inspect=6010`.
+under `node_modules`.
+
+**Debugging:** open `extensions/avenx-vscode` in VS Code and start **Run Avenx extension** (F5). In the Extension
+Development Host the server listens for a debugger on the port in `AVENX_SERVER_DEBUG_PORT`, 6010 by default; the
+"Avenx Language Server" output names it. Then start **Attach to Avenx server** and confirm the port. For two
+Development Hosts side by side, use **Run Avenx extension (server on a free debug port)**: it sets
+`AVENX_SERVER_DEBUG_PORT=0`, and the port Node picks is in the output (`Debugger listening on ws://127.0.0.1:<port>/…`).
 
 Layout:
 
 | Path                     | Contents                                                      |
 | ------------------------ | ------------------------------------------------------------- |
 | `extension.js`           | Activation, commands, restarts, hand-over to the CLI fallback |
-| `src/client.js`          | The language client (node IPC)                                |
+| `src/client.js`          | The language client (node IPC), restarts after crashes        |
+| `src/avenxFiles.js`      | Which files are Avenx files: selector, status, activation     |
 | `src/status.js`          | The status bar item (`avenx/status`)                          |
 | `src/settings.js`        | Settings, including the renamed ones                          |
 | `src/cliDiagnostics.js`  | Save-time `avenx check` diagnostics (fallback)                |

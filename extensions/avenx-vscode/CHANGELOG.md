@@ -29,6 +29,19 @@ diagnostics; they predate this changelog.
 - **Setting** `avenx.diagnostics.typeCheck` (`off`, `warning`, `error`; default `off`): TypeScript type errors in
   action bodies and expressions, from the language server.
 - **Workspace trust:** in Restricted Mode the server uses its bundled `avenx-core` and `avenx check` never runs.
+- **Repeated crashes:** after the 5th crash in 3 minutes the server stays stopped; the status item and _Avenx: Show
+  Server Version_ say why, and one notification offers _Show Output_, _Restart Server_ and _Report Issue_ (a prefilled
+  server issue with the versions in use).
+- **Development:** `AVENX_SERVER_DEBUG_PORT` sets the server's inspector port when the extension host is debugged
+  (default 6010, `0` for a free port), so two Extension Development Hosts can debug side by side; `.vscode/launch.json`
+  has _Run Avenx extension_ and _Attach to Avenx server_.
+
+### Changed — which files are Avenx files
+
+- The language server and the status item take exactly the files in the `avenx` language (plus `avenx.config.json`).
+  A `*.page.css` mapped to another language with `files.associations` is no longer sent to the server.
+- The extension no longer activates on a workspace that only contains `*.page.css` files: it starts when an Avenx file
+  is opened or the folder has an `avenx.config.json`.
 
 ### Changed — save-time `avenx check` is the fallback
 

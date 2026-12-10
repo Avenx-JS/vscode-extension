@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const settings = require('./settings');
+const { hasAvenxExtension } = require('./avenxFiles');
 
 /**
  * Save-time diagnostics from the project's `avenx check --json`: the fallback
@@ -198,14 +199,14 @@ function getAvenxCliPath(workspaceRoot) {
   return candidates.find((candidate) => fs.existsSync(candidate)) || null;
 }
 
-const AVENX_FILE = /\.(component\.js|page\.js|bridge\.js|guard\.js|component\.css|page\.css)$/;
-
 /**
+ * By file name, like `avenx check` itself: also a file that
+ * `files.associations` maps to another language.
  * @param {vscode.TextDocument} document
  * @returns {boolean} Whether `avenx check` reports on the file.
  */
 function isAvenxFile(document) {
-  return AVENX_FILE.test(document.fileName);
+  return hasAvenxExtension(document.fileName);
 }
 
 /**

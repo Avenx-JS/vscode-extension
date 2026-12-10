@@ -280,6 +280,167 @@ describe('extension', () => {
     });
   });
 
+  describe('repeated crashes', () => {
+    const errors = () => vscode.test.messages.filter((message) => message.type === 'error');
+
+    /** Crashes the running server `times` times; vscode-languageclient restarts it while it may. */
+    async function crash(api, times) {
+      for (let i = 0; i < times; i++) {
+        await api.client.crash();
+      }
+
+      await flush();
+    }
+
+    it('up to 4 crashes: restarted, no failure, no notification', async () => {
+      const api = await activate();
+      await crash(api, 4);
+
+      assert.strictEqual(api.client.state, lsp.State.Running);
+      assert.strictEqual(api.failure, null);
+      assert.deepStrictEqual(errors(), []);
+      assert.strictEqual(api.crashNotifications, 0);
+    });
+
+    it('the 5th crash: failure, warning status item, CLI fallback and one notification instead of the library one', async () => {
+      const api = await activate();
+      await flush();
+      const collection = cliCollection();
+      const uri = vscode.Uri.file('/p/a.component.js');
+      await crash(api, 5);
+
+      assert.strictEqual(api.client.state, lsp.State.Stopped);
+      assert.strictEqual(api.failure, 'The Avenx language server crashed 5 times in 3 minutes and is not restarted.');
+      assert.strictEqual(statusItem().text, '$(warning) Avenx');
+      assert.match(statusItem().tooltip, /crashed 5 times in 3 minutes/);
+      assert.ok(vscode.test.outputLines.some((line) => /crashed 5 times.*avenx check diagnostics are used/.test(line)));
+
+      // The CLI is active again: it keeps what it gets.
+      collection.set(uri, ['from avenx check']);
+      assert.deepStrictEqual(collection.get(uri), ['from avenx check']);
+
+      assert.strictEqual(errors().length, 1);
+      assert.deepStrictEqual(errors()[0].items, ['Show Output', 'Restart Server', 'Report Issue']);
+      assert.deepStrictEqual(lsp.test.closeMessages, [], 'the library would show its generic notification too');
+      assert.strictEqual(api.crashNotifications, 1);
+    });
+
+    it('Show Server Version gives the reason', async () => {
+      const api = await activate();
+      await crash(api, 5);
+      await vscode.commands.executeCommand('avenx.showServerVersion');
+      assert.match(vscode.test.messages.at(-1).message, /crashed 5 times in 3 minutes/);
+    });
+
+    it('"Restart Server" starts a new server and clears the failure', async () => {
+      const api = await activate();
+      vscode.window.nextChoice = 'Restart Server';
+      await crash(api, 5);
+      await api.ready();
+
+      assert.ok(vscode.commands.executed.includes('avenx.restartServer'));
+      assert.strictEqual(lsp.test.clients.length, 2);
+      assert.strictEqual(api.client.state, lsp.State.Running);
+      assert.strictEqual(api.failure, null);
+    });
+
+    it('"Show Output" shows the output', async () => {
+      const api = await activate();
+      vscode.window.nextChoice = 'Show Output';
+      await crash(api, 5);
+      assert.ok(vscode.commands.executed.includes('avenx.showOutput'));
+    });
+
+    it('"Report Issue" opens a prefilled server issue with the server and core versions', async () => {
+      const api = await activate();
+      // The status item asks avenx/status, which records the core in use.
+      await flush();
+      vscode.window.nextChoice = 'Report Issue';
+      await crash(api, 5);
+
+      assert.strictEqual(vscode.env.opened.length, 1);
+      const url = new URL(vscode.env.opened[0].toString());
+      assert.strictEqual(`${url.origin}${url.pathname}`, 'https://github.com/Avenx-JS/language-server/issues/new');
+      const body = url.searchParams.get('body');
+      assert.match(body, /avenx-language-server: 0\.1\.0/);
+      assert.match(body, /avenx-core: 1\.4\.0 \(bundled\)/);
+      assert.match(body, /crashed 5 times/);
+      assert.match(url.searchParams.get('title'), /crashes/);
+    });
+
+    it('a new server gets a fresh restart budget', async () => {
+      const api = await activate();
+      await crash(api, 5);
+      await vscode.commands.executeCommand('avenx.restartServer');
+      await api.ready();
+
+      await crash(api, 4);
+      assert.strictEqual(api.client.state, lsp.State.Running);
+      assert.strictEqual(api.crashNotifications, 1);
+    });
+  });
+
+  describe('server debug port', () => {
+    let savedPort;
+
+    beforeEach(() => {
+      savedPort = process.env.AVENX_SERVER_DEBUG_PORT;
+    });
+
+    afterEach(() => {
+      if (savedPort === undefined) {
+        delete process.env.AVENX_SERVER_DEBUG_PORT;
+      } else {
+        process.env.AVENX_SERVER_DEBUG_PORT = savedPort;
+      }
+    });
+
+    const inspect = (api) => api.client.serverOptions.debug.options.execArgv.find((arg) => arg.startsWith('--inspect'));
+
+    it('6010 by default', async () => {
+      delete process.env.AVENX_SERVER_DEBUG_PORT;
+      assert.strictEqual(inspect(await activate()), '--inspect=6010');
+    });
+
+    it('AVENX_SERVER_DEBUG_PORT picks it; 0 is a free port', async () => {
+      process.env.AVENX_SERVER_DEBUG_PORT = '0';
+      const api = await activate();
+      assert.strictEqual(inspect(api), '--inspect=0');
+
+      process.env.AVENX_SERVER_DEBUG_PORT = '6020';
+      await vscode.commands.executeCommand('avenx.restartServer');
+      await api.ready();
+      assert.strictEqual(inspect(api), '--inspect=6020');
+    });
+
+    it('not a port: 6010, and the output says so', async () => {
+      process.env.AVENX_SERVER_DEBUG_PORT = 'abc';
+      assert.strictEqual(inspect(await activate()), '--inspect=6010');
+      assert.ok(vscode.test.outputLines.some((line) => /AVENX_SERVER_DEBUG_PORT=abc is not a port/.test(line)));
+    });
+
+    it('debugPort', () => {
+      const { debugPort } = load('src/client.js', { vscode, 'vscode-languageclient/node': lsp });
+      assert.deepStrictEqual(debugPort(undefined), { port: 6010, invalid: false });
+      assert.deepStrictEqual(debugPort(''), { port: 6010, invalid: false });
+      assert.deepStrictEqual(debugPort('0'), { port: 0, invalid: false });
+      assert.deepStrictEqual(debugPort(' 9229 '), { port: 9229, invalid: false });
+      assert.deepStrictEqual(debugPort('65536'), { port: 6010, invalid: true });
+      assert.deepStrictEqual(debugPort('-1'), { port: 6010, invalid: true });
+      assert.deepStrictEqual(debugPort('1.5'), { port: 6010, invalid: true });
+    });
+
+    it('isDebugging: the check vscode-languageclient uses for the debug options', () => {
+      const { isDebugging } = load('src/client.js', { vscode, 'vscode-languageclient/node': lsp });
+      assert.strictEqual(isDebugging([]), false);
+      assert.strictEqual(isDebugging(['--inspect']), true);
+      assert.strictEqual(isDebugging(['--inspect-brk=9229']), true);
+      assert.strictEqual(isDebugging(['--debug=5858']), true);
+      assert.strictEqual(isDebugging(['--inspect-port=0']), false);
+      assert.strictEqual(isDebugging(['--max-old-space-size=4096']), false);
+    });
+  });
+
   describe('status item', () => {
     /** Records every text the status item shows. */
     function recordTexts() {

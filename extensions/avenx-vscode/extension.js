@@ -73,6 +73,10 @@ async function activate(context) {
     get failure() {
       return client.failure;
     },
+    /** How often "crashed too often, not restarted" was shown, for tests. */
+    get crashNotifications() {
+      return client.crashNotifications;
+    },
     /** What the status bar item shows, for tests. */
     get status() {
       const { text, tooltip, backgroundColor } = statusItem.item;

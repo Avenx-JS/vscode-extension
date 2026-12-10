@@ -1,7 +1,16 @@
 const vscode = require('vscode');
 const fs = require('fs');
-const { LanguageClient, RequestType, NotificationType, State, TransportKind } = require('vscode-languageclient/node');
+const {
+  CloseAction,
+  LanguageClient,
+  RequestType,
+  NotificationType,
+  State,
+  TransportKind,
+} = require('vscode-languageclient/node');
 const settings = require('./settings');
+const { DOCUMENT_SELECTOR } = require('./avenxFiles');
+const { version: extensionVersion } = require('../package.json');
 
 /** `avenx/status` of avenx-language-server: the server and the avenx-core of each project. */
 const StatusRequest = new RequestType('avenx/status');
@@ -13,12 +22,67 @@ const ShowOutputNotification = new NotificationType('avenx/showOutput');
 const CLIENT_ID = 'avenx';
 const CLIENT_NAME = 'Avenx Language Server';
 
-const DOCUMENT_SELECTOR = [
-  { scheme: 'file', language: 'avenx' },
-  { scheme: 'untitled', language: 'avenx' },
-  { scheme: 'file', pattern: '**/*.page.css' },
-  { scheme: 'file', language: 'json', pattern: '**/avenx.config.json' },
-];
+/** The inspector port of the server when the extension host is debugged. */
+const DEFAULT_DEBUG_PORT = 6010;
+
+/**
+ * How often vscode-languageclient restarts a crashed server within 3 minutes
+ * before it gives up (its default): the next crash ends it.
+ */
+const MAX_RESTARTS = 4;
+
+const REPORT_ISSUE_URL = 'https://github.com/Avenx-JS/language-server/issues/new';
+
+/**
+ * The server's inspector port when the extension host is debugged:
+ * `AVENX_SERVER_DEBUG_PORT`, else 6010. `0` lets Node pick a free port (it
+ * prints "Debugger listening on ws://127.0.0.1:<port>/…" to the output), so
+ * two Extension Development Hosts can debug side by side.
+ * @param {string | undefined} value The environment variable.
+ * @returns {{ port: number, invalid: boolean }} `invalid`: the value is not a port; 6010 is used.
+ */
+function debugPort(value = process.env.AVENX_SERVER_DEBUG_PORT) {
+  if (value === undefined || value.trim() === '') {
+    return { port: DEFAULT_DEBUG_PORT, invalid: false };
+  }
+
+  const port = Number(value);
+
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    return { port: DEFAULT_DEBUG_PORT, invalid: true };
+  }
+
+  return { port, invalid: false };
+}
+
+/**
+ * Whether the extension host runs under a debugger, so vscode-languageclient
+ * starts the server with the `debug` options (same check as the library).
+ * @param {string[]} [execArgv]
+ */
+function isDebugging(execArgv = process.execArgv) {
+  return execArgv.some((arg) => /^--(inspect|debug)(-brk)?(=|$)/.test(arg));
+}
+
+/**
+ * A new issue on the server repository with the versions in use.
+ * @param {{ server: any, cores: string[], reason: string }} details
+ */
+function reportIssueUri({ server, cores, reason }) {
+  const body = [
+    '<!-- What were you doing when the server crashed? Please attach the "Avenx Language Server" output. -->',
+    '',
+    `- ${reason}`,
+    `- avenx-language-server: ${server?.version ?? 'unknown'}`,
+    `- avenx-core: ${cores.length > 0 ? cores.join(', ') : 'unknown'}`,
+    `- Avenx extension: ${extensionVersion}`,
+    `- VS Code: ${vscode.version}`,
+    `- OS: ${process.platform} ${process.arch}`,
+  ].join('\n');
+  // encodeURIComponent, not URLSearchParams: Uri would keep its `+` for a space as a `+`.
+  const title = 'The language server crashes repeatedly';
+  return vscode.Uri.parse(`${REPORT_ISSUE_URL}?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`);
+}
 
 /**
  * The server module: avenx-language-server from the extension's node_modules.
@@ -69,6 +133,12 @@ class AvenxClient {
     this.starting = false;
     /** The client a requested restart replaces; it gets no more settings changes. */
     this.retiring = null;
+    /** The last `serverInfo` and the avenx-core versions seen, for an issue report after a crash. */
+    this.lastServerInfo = null;
+    /** @type {Map<string, string>} rootUri → `1.4.0 (workspace)` */
+    this.cores = new Map();
+    /** How often the "crashed too often" notification was shown, for tests. */
+    this.crashNotifications = 0;
   }
 
   /**
@@ -117,6 +187,7 @@ class AvenxClient {
    */
   async start() {
     this.failure = null;
+    this.cores.clear();
     this.starting = true;
     this.retiring = null;
 
@@ -128,18 +199,52 @@ class AvenxClient {
       return this.failed(`avenx-language-server is not installed with the extension (${error.message}).`);
     }
 
+    const { port, invalid } = debugPort();
+
+    if (invalid) {
+      this.outputChannel.appendLine(
+        `[client] AVENX_SERVER_DEBUG_PORT=${process.env.AVENX_SERVER_DEBUG_PORT} is not a port (0-65535); using ${port}.`,
+      );
+    }
+
+    if (isDebugging()) {
+      this.outputChannel.appendLine(
+        port === 0
+          ? '[client] Debugging: the server inspector listens on a free port (see "Debugger listening on" below).'
+          : `[client] Debugging: the server inspector listens on port ${port} (AVENX_SERVER_DEBUG_PORT).`,
+      );
+    }
+
     const serverOptions = {
       run: { module, transport: TransportKind.ipc },
       debug: {
         module,
         transport: TransportKind.ipc,
-        options: { execArgv: ['--nolazy', '--inspect=6010'] },
+        options: { execArgv: ['--nolazy', `--inspect=${port}`] },
       },
     };
 
+    /** The library's default handler, created with the client below. */
+    const restartPolicy = { /** @type {import('vscode-languageclient').ErrorHandler} */ handler: null };
+
     const clientOptions = {
-      documentSelector: DOCUMENT_SELECTOR,
+      documentSelector: [...DOCUMENT_SELECTOR],
       outputChannel: this.outputChannel,
+      // The library's restart policy (4 restarts in 3 minutes); when it gives
+      // up, the failure is recorded and one actionable notification replaces
+      // the library's generic one.
+      errorHandler: {
+        error: (error, message, count) => restartPolicy.handler.error(error, message, count),
+        closed: async () => {
+          const result = await restartPolicy.handler.closed();
+
+          if (result.action !== CloseAction.DoNotRestart || client !== this.client) {
+            return result;
+          }
+
+          return { action: CloseAction.DoNotRestart, message: this.crashed(), handled: true };
+        },
+      },
       initializationOptions: {
         logLevel: settings.logLevel(),
         useWorkspaceAvenxCore: settings.useWorkspaceAvenxCore(),
@@ -167,10 +272,12 @@ class AvenxClient {
     };
 
     const client = new LanguageClient(CLIENT_ID, CLIENT_NAME, serverOptions, clientOptions);
+    restartPolicy.handler = client.createDefaultErrorHandler(MAX_RESTARTS);
     this.client = client;
 
     this.disposables.push(
       client.onDidChangeState(() => {
+        this.lastServerInfo = this.serverInfo ?? this.lastServerInfo;
         this.onDidChangeRunning(this.providesDiagnostics);
         this.onDidChangeStatus();
       }),
@@ -204,6 +311,41 @@ class AvenxClient {
     this.onDidChangeRunning(false);
     this.onDidChangeStatus();
     return false;
+  }
+
+  /**
+   * The server crashed too often and is not restarted: records why, so the
+   * status item and Show Server Version say it, and offers what to do. The
+   * state change that follows hands over to the CLI fallback.
+   * @returns {string} The reason.
+   */
+  crashed() {
+    const reason = `The Avenx language server crashed ${MAX_RESTARTS + 1} times in 3 minutes and is not restarted.`;
+    this.failure = reason;
+    this.outputChannel.appendLine(`[client] ${reason} Save-time avenx check diagnostics are used instead.`);
+    this.crashNotifications++;
+
+    const details = { server: this.lastServerInfo, cores: [...new Set(this.cores.values())], reason };
+    vscode.window
+      .showErrorMessage(reason, 'Show Output', 'Restart Server', 'Report Issue')
+      .then((choice) => {
+        if (choice === 'Show Output') {
+          return vscode.commands.executeCommand('avenx.showOutput');
+        }
+
+        if (choice === 'Restart Server') {
+          return vscode.commands.executeCommand('avenx.restartServer');
+        }
+
+        if (choice === 'Report Issue') {
+          return vscode.env.openExternal(reportIssueUri(details));
+        }
+
+        return undefined;
+      })
+      .then(undefined, (error) => this.outputChannel.appendLine(`[client] ${error.message}`));
+
+    return reason;
   }
 
   /** Stops the server, waiting at most 2 seconds. */
@@ -246,16 +388,29 @@ class AvenxClient {
       return null;
     }
 
+    let status;
+
     try {
-      return await this.client.sendRequest(StatusRequest, uri ? { uri: uri.toString() } : {});
+      status = await this.client.sendRequest(StatusRequest, uri ? { uri: uri.toString() } : {});
     } catch {
       return null;
     }
+
+    for (const project of [status?.project, ...(status?.projects ?? [])]) {
+      if (project?.avenxCore?.version) {
+        this.cores.set(project.rootUri, `${project.avenxCore.version} (${project.avenxCore.source})`);
+      }
+    }
+
+    return status;
   }
 }
 
 module.exports = {
   AvenxClient,
   DOCUMENT_SELECTOR,
+  debugPort,
+  isDebugging,
+  reportIssueUri,
   serverModule,
 };

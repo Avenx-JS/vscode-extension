@@ -31,8 +31,7 @@
   ],
   "activationEvents": [
     "onLanguage:avenx",
-    "workspaceContains:**/avenx.config.json",
-    "workspaceContains:**/*.page.css"
+    "workspaceContains:**/avenx.config.json"
   ],
   "main": "./extension.js",
   "contributes": {

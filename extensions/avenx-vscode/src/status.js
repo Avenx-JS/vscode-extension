@@ -1,4 +1,5 @@
 const vscode = require('vscode');
+const { isAvenxDocument } = require('./avenxFiles');
 
 /**
  * Status bar item: the server state and the avenx-core the active file's
@@ -95,19 +96,6 @@ class StatusItem {
       disposable.dispose();
     }
   }
-}
-
-/**
- * @param {vscode.TextDocument} document
- * @returns {boolean} Whether the status item describes the file's project.
- */
-function isAvenxDocument(document) {
-  return (
-    document.uri.scheme !== 'output' &&
-    (document.languageId === 'avenx' ||
-      /\.page\.css$/.test(document.fileName) ||
-      /(^|[\\/])avenx\.config\.json$/.test(document.fileName))
-  );
 }
 
 module.exports = { StatusItem };

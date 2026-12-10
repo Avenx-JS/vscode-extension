@@ -201,6 +201,16 @@ function createVscodeStub() {
     StatusBarAlignment: { Left: 1, Right: 2 },
     ConfigurationTarget: { Global: 1, Workspace: 2, WorkspaceFolder: 3 },
     ExtensionMode: { Production: 1, Development: 2, Test: 3 },
+    version: '1.91.0',
+
+    env: {
+      /** Every URI opened with `openExternal`. */
+      opened: [],
+      async openExternal(uri) {
+        vscode.env.opened.push(uri);
+        return true;
+      },
+    },
 
     workspace: {
       isTrusted: true,
@@ -249,6 +259,12 @@ function createVscodeStub() {
       nextChoice: undefined,
       async showWarningMessage(message, ...items) {
         messages.push({ type: 'warning', message, items });
+        const choice = vscode.window.nextChoice;
+        vscode.window.nextChoice = undefined;
+        return choice;
+      },
+      async showErrorMessage(message, ...items) {
+        messages.push({ type: 'error', message, items });
         const choice = vscode.window.nextChoice;
         vscode.window.nextChoice = undefined;
         return choice;

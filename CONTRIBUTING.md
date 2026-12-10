@@ -48,7 +48,9 @@ npm run typecheck      # tsc against the VS Code API of engines.vscode
 `@types/vscode` is pinned to the `engines.vscode` minimum (1.91): an API that VS Code 1.91 does not have fails the
 type check. Raise both together, never only the types.
 
-Press F5 with `extensions/avenx-vscode` open to run an Extension Development Host.
+Press F5 with `extensions/avenx-vscode` open to run an Extension Development Host (`.vscode/launch.json`). To debug
+the language server, start **Attach to Avenx server**; `AVENX_SERVER_DEBUG_PORT` picks its inspector port (default
+6010, `0` for a free port, see the extension README).
 
 `.git-blame-ignore-revs` lists formatting-only commits. GitHub skips them in its blame view; locally run
 `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.

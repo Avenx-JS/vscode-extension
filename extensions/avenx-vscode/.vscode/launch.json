@@ -1,0 +1,38 @@
+{
+  // Open extensions/avenx-vscode in VS Code. "Run Avenx extension" starts an
+  // Extension Development Host; its language server listens for a debugger on
+  // AVENX_SERVER_DEBUG_PORT (default 6010, 0 = a free port, printed in the
+  // "Avenx Language Server" output). "Attach to Avenx server" asks for that port.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Avenx extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}"]
+    },
+    {
+      "name": "Run Avenx extension (server on a free debug port)",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}"],
+      "env": { "AVENX_SERVER_DEBUG_PORT": "0" }
+    },
+    {
+      "name": "Attach to Avenx server",
+      "type": "node",
+      "request": "attach",
+      "port": "${input:avenxServerDebugPort}",
+      "restart": true,
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "avenxServerDebugPort",
+      "type": "promptString",
+      "description": "Inspector port of the Avenx language server: AVENX_SERVER_DEBUG_PORT, or the port after \"Debugger listening on ws://127.0.0.1:\" in the Avenx Language Server output",
+      "default": "6010"
+    }
+  ]
+}

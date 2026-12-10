@@ -4,6 +4,39 @@ const { createEvent } = require('./vscodeStub');
 
 const State = { Stopped: 1, Starting: 3, Running: 2 };
 const TransportKind = { stdio: 0, ipc: 1, pipe: 2, socket: 3 };
+const ErrorAction = { Continue: 1, Shutdown: 2 };
+const CloseAction = { DoNotRestart: 1, Restart: 2 };
+
+/** The library's DefaultErrorHandler: restart up to `maxRestartCount` times in 3 minutes. */
+class DefaultErrorHandler {
+  constructor(name, maxRestartCount) {
+    this.name = name;
+    this.maxRestartCount = maxRestartCount;
+    this.restarts = [];
+  }
+
+  error(_error, _message, count) {
+    return { action: count && count <= 3 ? ErrorAction.Continue : ErrorAction.Shutdown };
+  }
+
+  closed() {
+    this.restarts.push(Date.now());
+
+    if (this.restarts.length <= this.maxRestartCount) {
+      return { action: CloseAction.Restart };
+    }
+
+    if (this.restarts[this.restarts.length - 1] - this.restarts[0] <= 3 * 60 * 1000) {
+      return {
+        action: CloseAction.DoNotRestart,
+        message: `The ${this.name} server crashed ${this.maxRestartCount + 1} times in the last 3 minutes.`,
+      };
+    }
+
+    this.restarts.shift();
+    return { action: CloseAction.Restart };
+  }
+}
 
 class RequestType {
   constructor(method) {
@@ -35,6 +68,8 @@ function createLanguageClientStub() {
     },
     /** Handlers for sendRequest, by method. */
     requests: {},
+    /** What the library would show itself after a crash the error handler did not handle. */
+    closeMessages: [],
     alive() {
       return test.clients.filter((client) => client.state !== State.Stopped).length;
     },
@@ -90,6 +125,32 @@ function createLanguageClientStub() {
       this.setState(State.Stopped);
     }
 
+    createDefaultErrorHandler(maxRestartCount = 4) {
+      return new DefaultErrorHandler(this.name, maxRestartCount);
+    }
+
+    /**
+     * The server process exits on its own: like the library, asks
+     * `errorHandler.closed()`, then restarts or stops. When it stops and the
+     * handler did not handle it, the library shows an error notification:
+     * recorded in `test.closeMessages`.
+     */
+    async crash() {
+      const result = await this.clientOptions.errorHandler.closed();
+
+      if (result.action === CloseAction.DoNotRestart) {
+        if (!result.handled) {
+          test.closeMessages.push(result.message);
+        }
+
+        this.setState(State.Stopped);
+        return;
+      }
+
+      this.setState(State.Stopped);
+      await this.start();
+    }
+
     isRunning() {
       return this.state === State.Running;
     }
@@ -110,7 +171,7 @@ function createLanguageClientStub() {
     }
   }
 
-  return { LanguageClient, NotificationType, RequestType, State, TransportKind, test };
+  return { CloseAction, ErrorAction, LanguageClient, NotificationType, RequestType, State, TransportKind, test };
 }
 
 module.exports = { createLanguageClientStub };
