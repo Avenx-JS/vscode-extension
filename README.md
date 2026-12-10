@@ -3,8 +3,8 @@
 Official Visual Studio Code extension for [Avenx-JS](https://github.com/Avenx-JS/avenx-js).
 
 The extension starts the [Avenx language server](https://github.com/Avenx-JS/language-server) and adds syntax
-highlighting, snippets and file icons for Avenx files (`*.component.js`, `*.page.js`, `*.bridge.js`, `*.guard.js`,
-`*.component.css`, `*.page.css`).
+highlighting, snippets and file icons for Avenx files (`*.component.js`, `*.page.js`, `*.component.avx`, `*.page.avx`, `*.bridge.js`,
+`*.guard.js`, `*.component.css`, `*.page.css`).
 
 - **Language server:** diagnostics, completion, hover, go to definition, references, rename, formatting and code
   actions.
@@ -15,9 +15,9 @@ Features, settings, commands and snippets are documented in the
 
 ## Repository layout
 
-| Path | Contents |
-| --- | --- |
-| `extensions/avenx-vscode` | The VS Code extension (published as `avenx-js.avenx`) |
+| Path                                                     | Contents                                                                   |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `extensions/avenx-vscode`                                | The VS Code extension (published as `avenx-js.avenx`)                      |
 | `extensions/avenx-vscode/syntaxes/avenx.tmLanguage.json` | The TextMate grammar, reusable in other editors (Sublime Text, Zed, Helix) |
 
 ## Development

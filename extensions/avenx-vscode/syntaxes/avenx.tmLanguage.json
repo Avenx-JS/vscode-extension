@@ -3,79 +3,669 @@
   "scopeName": "source.avenx",
   "patterns": [
     {
-      "include": "source.js"
+      "include": "#comment"
     },
     {
-      "include": "#avenx-template"
+      "include": "#import"
+    },
+    {
+      "include": "#avenx-css-block"
+    },
+    {
+      "include": "#declaration-with-body"
+    },
+    {
+      "include": "#declaration"
+    },
+    {
+      "include": "#avenx-compiler-tag"
+    },
+    {
+      "include": "#avenx-unescaped-interpolation"
+    },
+    {
+      "include": "#avenx-interpolation"
+    },
+    {
+      "include": "#tag"
+    },
+    {
+      "include": "text.html.basic"
     }
   ],
-  "repository": {
-    "avenx-template": {
-      "begin": "(\\bstatic\\s+template\\s*=\\s*)(`)",
-      "beginCaptures": {
-        "1": {
-          "name": "keyword.operator.assignment.avenx"
-        },
-        "2": {
-          "name": "punctuation.definition.string.begin.avenx"
-        }
-      },
-      "end": "`",
-      "endCaptures": {
-        "0": {
-          "name": "punctuation.definition.string.end.avenx"
-        }
-      },
-      "name": "meta.embedded.block.html.avenx",
+  "injections": {
+    "L:meta.embedded.block.css -comment -string": {
       "patterns": [
         {
-          "include": "#avenx-unescaped-interpolation"
+          "include": "#def-declaration"
         },
         {
-          "include": "#avenx-interpolation"
+          "include": "#def-reference"
+        }
+      ]
+    }
+  },
+  "repository": {
+    "comment": {
+      "begin": "<!--",
+      "end": "-->",
+      "name": "comment.block.html.avenx",
+      "captures": {
+        "0": {
+          "name": "punctuation.definition.comment.avenx"
+        }
+      }
+    },
+    "import": {
+      "match": "^[ \\t]*(import)\\s+(?:([\\s\\w$,{}*]*?)\\s+(from)\\s+)?((['\"])[^'\"]*\\5)[ \\t]*(;?)[ \\t]*$",
+      "name": "meta.import.avenx",
+      "captures": {
+        "1": {
+          "name": "keyword.control.import.avenx"
         },
-        {
-          "include": "#avenx-css-block"
+        "2": {
+          "patterns": [
+            {
+              "match": "\\bas\\b",
+              "name": "keyword.control.as.avenx"
+            },
+            {
+              "match": "\\*",
+              "name": "constant.language.import-export-all.avenx"
+            },
+            {
+              "match": "[{},]",
+              "name": "punctuation.separator.avenx"
+            },
+            {
+              "match": "[A-Za-z_$][\\w$]*",
+              "name": "variable.other.readwrite.alias.avenx"
+            }
+          ]
         },
-        {
-          "include": "#avenx-compiler-tag"
+        "3": {
+          "name": "keyword.control.from.avenx"
         },
-        {
-          "include": "#avenx-data-attribute"
+        "4": {
+          "name": "string.quoted.avenx"
         },
-        {
-          "include": "#avenx-event"
+        "6": {
+          "name": "punctuation.terminator.statement.avenx"
+        }
+      }
+    },
+    "avenx-css-block": {
+      "begin": "(<)\\s*(@(?:css|global))\\b((?:[^>\"'/]|\"[^\"]*\"|'[^']*'|/(?!>))*)(>)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.avenx"
         },
+        "2": {
+          "name": "keyword.control.compiler.style.avenx"
+        },
+        "3": {
+          "patterns": [
+            {
+              "include": "#attribute"
+            }
+          ]
+        },
+        "4": {
+          "name": "punctuation.definition.tag.end.avenx"
+        }
+      },
+      "end": "(</)\\s*(@(?:css|global))\\s*(>)",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.avenx"
+        },
+        "2": {
+          "name": "keyword.control.compiler.style.avenx"
+        },
+        "3": {
+          "name": "punctuation.definition.tag.end.avenx"
+        }
+      },
+      "name": "meta.embedded.block.css",
+      "contentName": "source.css",
+      "patterns": [
         {
-          "include": "text.html.basic"
+          "include": "source.css"
         }
       ]
     },
-
-    "avenx-interpolation": {
-      "begin": "\\{\\{\\s*",
-      "end": "\\s*\\}\\}",
-      "name": "meta.interpolation.avenx",
+    "def-declaration": {
+      "begin": "(@def)\\s+([A-Za-z_][\\w-]*)",
       "beginCaptures": {
-        "0": {
-          "name": "punctuation.definition.interpolation.begin.avenx"
+        "1": {
+          "name": "keyword.control.at-rule.def.avenx"
+        },
+        "2": {
+          "name": "variable.other.constant.def.avenx"
         }
       },
+      "end": "(;)|(?=[{}])|$",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.terminator.rule.avenx"
+        }
+      },
+      "name": "meta.at-rule.def.avenx",
+      "patterns": [
+        {
+          "include": "#def-reference"
+        },
+        {
+          "include": "source.css#property-values"
+        }
+      ]
+    },
+    "def-reference": {
+      "match": "(?<![\\w-])@(?!(?:def|media|import|charset|namespace|supports|document|page|font-face|keyframes|-webkit-keyframes|-moz-keyframes|viewport|counter-style|font-feature-values|layer|container|property|scope|starting-style)\\b)[A-Za-z_][\\w-]*",
+      "name": "variable.other.constant.def.avenx"
+    },
+    "declaration-with-body": {
+      "begin": "(<)(action|resource)(?=[\\s/>])",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.avenx"
+        },
+        "2": {
+          "name": "entity.name.tag.declaration.avenx"
+        }
+      },
+      "end": "(/>)|(</)(action|resource)\\s*(>)",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.end.avenx"
+        },
+        "2": {
+          "name": "punctuation.definition.tag.begin.avenx"
+        },
+        "3": {
+          "name": "entity.name.tag.declaration.avenx"
+        },
+        "4": {
+          "name": "punctuation.definition.tag.end.avenx"
+        }
+      },
+      "name": "meta.tag.declaration.avenx",
+      "patterns": [
+        {
+          "begin": "(>)",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.end.avenx"
+            }
+          },
+          "end": "(?=</(?:action|resource)\\s*>)",
+          "contentName": "meta.embedded.block.javascript",
+          "patterns": [
+            {
+              "include": "source.js"
+            }
+          ]
+        },
+        {
+          "include": "#declaration-attribute"
+        }
+      ]
+    },
+    "declaration": {
+      "begin": "(<)(state|computed|contract)(?=[\\s/>])",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.avenx"
+        },
+        "2": {
+          "name": "entity.name.tag.declaration.avenx"
+        }
+      },
+      "end": "/?>",
       "endCaptures": {
         "0": {
-          "name": "punctuation.definition.interpolation.end.avenx"
+          "name": "punctuation.definition.tag.end.avenx"
+        }
+      },
+      "name": "meta.tag.declaration.avenx",
+      "patterns": [
+        {
+          "include": "#declaration-attribute"
+        }
+      ]
+    },
+    "declaration-attribute": {
+      "patterns": [
+        {
+          "begin": "((?<![\\w-]):?(?:value|handler))\\s*(=)\\s*([\"'])",
+          "beginCaptures": {
+            "1": {
+              "name": "entity.other.attribute-name.avenx"
+            },
+            "2": {
+              "name": "punctuation.separator.key-value.avenx"
+            },
+            "3": {
+              "name": "punctuation.definition.string.begin.avenx"
+            }
+          },
+          "end": "\\3",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.avenx"
+            }
+          },
+          "contentName": "meta.embedded.expression.avenx",
+          "patterns": [
+            {
+              "include": "source.js"
+            }
+          ]
+        },
+        {
+          "include": "#attribute"
+        }
+      ]
+    },
+    "avenx-compiler-tag": {
+      "patterns": [
+        {
+          "match": "(<)(@css)\\s+([A-Za-z_][\\w-]*)\\s*(/>)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.avenx"
+            },
+            "2": {
+              "name": "keyword.control.compiler.style.avenx"
+            },
+            "3": {
+              "name": "entity.other.attribute-name.class.css.avenx"
+            },
+            "4": {
+              "name": "punctuation.definition.tag.end.avenx"
+            }
+          }
+        },
+        {
+          "match": "(</)\\s*(@[A-Za-z][A-Za-z0-9:_-]*)\\s*(>)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.avenx"
+            },
+            "2": {
+              "name": "keyword.control.compiler.avenx"
+            },
+            "3": {
+              "name": "punctuation.definition.tag.end.avenx"
+            }
+          }
+        },
+        {
+          "begin": "(<)(@[A-Za-z][A-Za-z0-9:_-]*)",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.avenx"
+            },
+            "2": {
+              "name": "keyword.control.compiler.avenx"
+            }
+          },
+          "end": "/?>",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.tag.end.avenx"
+            }
+          },
+          "name": "meta.tag.compiler.avenx",
+          "patterns": [
+            {
+              "begin": "(key|:[A-Za-z][\\w-]*)\\s*(=)\\s*([\"'])",
+              "beginCaptures": {
+                "1": {
+                  "name": "entity.other.attribute-name.avenx"
+                },
+                "2": {
+                  "name": "punctuation.separator.key-value.avenx"
+                },
+                "3": {
+                  "name": "punctuation.definition.string.begin.avenx"
+                }
+              },
+              "end": "\\3",
+              "endCaptures": {
+                "0": {
+                  "name": "punctuation.definition.string.end.avenx"
+                }
+              },
+              "contentName": "meta.embedded.expression.avenx",
+              "patterns": [
+                {
+                  "include": "source.js"
+                }
+              ]
+            },
+            {
+              "begin": "([A-Za-z][\\w-]*)\\s*(=)\\s*([\"'])",
+              "beginCaptures": {
+                "1": {
+                  "name": "entity.other.attribute-name.avenx"
+                },
+                "2": {
+                  "name": "punctuation.separator.key-value.avenx"
+                },
+                "3": {
+                  "name": "punctuation.definition.string.begin.avenx"
+                }
+              },
+              "end": "\\3",
+              "endCaptures": {
+                "0": {
+                  "name": "punctuation.definition.string.end.avenx"
+                }
+              },
+              "name": "string.quoted.avenx",
+              "patterns": [
+                {
+                  "include": "#avenx-interpolation"
+                }
+              ]
+            },
+            {
+              "include": "#header-parens"
+            },
+            {
+              "match": "\\b(?:in|of)\\b",
+              "name": "keyword.operator.expression.in.avenx"
+            },
+            {
+              "include": "source.js"
+            }
+          ]
+        }
+      ]
+    },
+    "header-parens": {
+      "begin": "\\(",
+      "end": "\\)",
+      "captures": {
+        "0": {
+          "name": "meta.brace.round.avenx"
         }
       },
       "patterns": [
+        {
+          "include": "#header-parens"
+        },
         {
           "include": "source.js"
         }
       ]
     },
-
+    "tag": {
+      "patterns": [
+        {
+          "match": "(</)([A-Z][\\w.]*)\\s*(>)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.avenx"
+            },
+            "2": {
+              "name": "support.class.component.avenx"
+            },
+            "3": {
+              "name": "punctuation.definition.tag.end.avenx"
+            }
+          }
+        },
+        {
+          "match": "(</)([A-Za-z][A-Za-z0-9:_.-]*)\\s*(>)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.avenx"
+            },
+            "2": {
+              "name": "entity.name.tag.avenx"
+            },
+            "3": {
+              "name": "punctuation.definition.tag.end.avenx"
+            }
+          }
+        },
+        {
+          "begin": "(<)([A-Z][\\w.]*)(?=[\\s/>])",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.avenx"
+            },
+            "2": {
+              "name": "support.class.component.avenx"
+            }
+          },
+          "end": "/?>",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.tag.end.avenx"
+            }
+          },
+          "name": "meta.tag.component.avenx",
+          "patterns": [
+            {
+              "include": "#template-attribute"
+            }
+          ]
+        },
+        {
+          "begin": "(<)(?!(?i:script|style)\\b)([A-Za-z][A-Za-z0-9:_.-]*)(?=[\\s/>])",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.avenx"
+            },
+            "2": {
+              "name": "entity.name.tag.avenx"
+            }
+          },
+          "end": "/?>",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.tag.end.avenx"
+            }
+          },
+          "name": "meta.tag.avenx",
+          "patterns": [
+            {
+              "include": "#template-attribute"
+            }
+          ]
+        }
+      ]
+    },
+    "template-attribute": {
+      "patterns": [
+        {
+          "match": "(@css)\\b(?:\\s+([A-Za-z_][\\w-]*))?",
+          "captures": {
+            "1": {
+              "name": "entity.other.attribute-name.directive.avenx"
+            },
+            "2": {
+              "name": "entity.other.attribute-name.class.css.avenx"
+            }
+          }
+        },
+        {
+          "begin": "(@[A-Za-z][\\w:.-]*)\\s*(=)\\s*([\"'])",
+          "beginCaptures": {
+            "1": {
+              "name": "entity.other.attribute-name.event.avenx"
+            },
+            "2": {
+              "name": "punctuation.separator.key-value.avenx"
+            },
+            "3": {
+              "name": "punctuation.definition.string.begin.avenx"
+            }
+          },
+          "end": "\\3",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.avenx"
+            }
+          },
+          "contentName": "meta.embedded.expression.avenx",
+          "patterns": [
+            {
+              "include": "source.js"
+            }
+          ]
+        },
+        {
+          "begin": "(:[A-Za-z][\\w:.-]*)\\s*(=)\\s*([\"'])",
+          "beginCaptures": {
+            "1": {
+              "name": "entity.other.attribute-name.binding.avenx"
+            },
+            "2": {
+              "name": "punctuation.separator.key-value.avenx"
+            },
+            "3": {
+              "name": "punctuation.definition.string.begin.avenx"
+            }
+          },
+          "end": "\\3",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.avenx"
+            }
+          },
+          "contentName": "meta.embedded.expression.avenx",
+          "patterns": [
+            {
+              "include": "source.js"
+            }
+          ]
+        },
+        {
+          "begin": "(data-props-[\\w:.-]+)\\s*(=)\\s*([\"'])",
+          "beginCaptures": {
+            "1": {
+              "name": "entity.other.attribute-name.binding.avenx"
+            },
+            "2": {
+              "name": "punctuation.separator.key-value.avenx"
+            },
+            "3": {
+              "name": "punctuation.definition.string.begin.avenx"
+            }
+          },
+          "end": "\\3",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.avenx"
+            }
+          },
+          "contentName": "meta.embedded.expression.avenx",
+          "patterns": [
+            {
+              "include": "source.js"
+            }
+          ]
+        },
+        {
+          "begin": "(data-ax-(?!(?:ref|validate)\\b)[\\w:.-]+)\\s*(=)\\s*([\"'])",
+          "beginCaptures": {
+            "1": {
+              "name": "entity.other.attribute-name.data.avenx"
+            },
+            "2": {
+              "name": "punctuation.separator.key-value.avenx"
+            },
+            "3": {
+              "name": "punctuation.definition.string.begin.avenx"
+            }
+          },
+          "end": "\\3",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.avenx"
+            }
+          },
+          "contentName": "meta.embedded.expression.avenx",
+          "patterns": [
+            {
+              "include": "source.js"
+            }
+          ]
+        },
+        {
+          "match": "(?<![\\w-])data-ax-[\\w:.-]+|@[A-Za-z][\\w:.-]*",
+          "name": "entity.other.attribute-name.data.avenx"
+        },
+        {
+          "include": "#attribute"
+        }
+      ]
+    },
+    "attribute": {
+      "patterns": [
+        {
+          "match": "[^\\s\"'<>/=]+",
+          "name": "entity.other.attribute-name.avenx"
+        },
+        {
+          "match": "=",
+          "name": "punctuation.separator.key-value.avenx"
+        },
+        {
+          "begin": "\"",
+          "end": "\"",
+          "name": "string.quoted.double.avenx",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.avenx"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.avenx"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#avenx-unescaped-interpolation"
+            },
+            {
+              "include": "#avenx-interpolation"
+            }
+          ]
+        },
+        {
+          "begin": "'",
+          "end": "'",
+          "name": "string.quoted.single.avenx",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.avenx"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.avenx"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#avenx-unescaped-interpolation"
+            },
+            {
+              "include": "#avenx-interpolation"
+            }
+          ]
+        }
+      ]
+    },
     "avenx-unescaped-interpolation": {
-      "begin": "\\{\\{\\{\\s*",
-      "end": "\\s*\\}\\}\\}",
+      "begin": "\\{\\{\\{",
+      "end": "\\}\\}\\}",
       "name": "meta.interpolation.unescaped.avenx",
       "beginCaptures": {
         "0": {
@@ -87,61 +677,31 @@
           "name": "punctuation.definition.interpolation.unescaped.end.avenx"
         }
       },
+      "contentName": "meta.embedded.expression.avenx",
       "patterns": [
         {
           "include": "source.js"
         }
       ]
     },
-
-    "avenx-compiler-tag": {
-      "patterns": [
-        {
-          "match": "<@/?[A-Za-z][A-Za-z0-9:_-]*",
-          "name": "entity.name.tag.compiler.avenx"
-        },
-        {
-          "match": "\\b(?:if|else|for|item|in|await|pending|catch|error|deadlock|defer|transition|suspense)\\b",
-          "name": "keyword.control.compiler.avenx"
-        },
-        {
-          "match": "/?>",
-          "name": "punctuation.definition.tag.end.avenx"
-        }
-      ]
-    },
-
-    "avenx-data-attribute": {
-      "match": "\\bdata-ax-[A-Za-z0-9:_-]+(?=\\s*=)",
-      "name": "entity.other.attribute-name.data.avenx"
-    },
-
-    "avenx-event": {
-      "match": "@[A-Za-z][A-Za-z0-9:_-]*(?=\\s*=)",
-      "name": "entity.other.attribute-name.event.avenx"
-    },
-
-    "avenx-css-block": {
-      "begin": "<@(css|global)\\b[^>]*>",
+    "avenx-interpolation": {
+      "begin": "\\{\\{",
+      "end": "\\}\\}",
+      "name": "meta.interpolation.avenx",
       "beginCaptures": {
         "0": {
-          "name": "entity.name.tag.compiler.avenx"
-        },
-        "1": {
-          "name": "entity.name.tag.compiler.avenx"
+          "name": "punctuation.definition.interpolation.begin.avenx"
         }
       },
-      "end": "</@(css|global)\\s*>",
       "endCaptures": {
         "0": {
-          "name": "entity.name.tag.compiler.avenx"
+          "name": "punctuation.definition.interpolation.end.avenx"
         }
       },
-      "name": "meta.embedded.block.css",
-      "contentName": "source.css",
+      "contentName": "meta.embedded.expression.avenx",
       "patterns": [
         {
-          "include": "source.css"
+          "include": "source.js"
         }
       ]
     }

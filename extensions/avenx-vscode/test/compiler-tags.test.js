@@ -50,7 +50,7 @@ function testGrammarHasGenericCompilerTagSupport() {
 
   const serialized = JSON.stringify(compilerTagRule);
 
-  assert.match(serialized, /<@/, 'The compiler-tag grammar must recognize <@ compiler tags.');
+  assert.match(serialized, /\(<\)\(@/, 'The compiler-tag grammar must recognize <@ compiler tags.');
 
   assert.match(serialized, /[A-Za-z]/, 'The compiler-tag grammar must support named compiler tags.');
 }
@@ -77,7 +77,7 @@ function testComponentParserProcessorsAreCovered() {
    */
   const ruleText = JSON.stringify(compilerTagRule);
 
-  assert.match(ruleText, /<@/, 'Generic compiler-tag support must remain present.');
+  assert.match(ruleText, /\(<\)\(@/, 'Generic compiler-tag support must remain present.');
 
   assert.ok(
     processors.some(
@@ -116,12 +116,11 @@ function testKnownCompilerTagSyntax() {
     assert.ok(fixture.startsWith('<@') || fixture.startsWith('</@'), `${fixture} must use Avenx compiler-tag syntax.`);
   }
 
-  assert.match(
-    grammarText,
-    // The grammar's own regex, literally: <@/?[A-Za-z][A-Za-z0-9:_-]*
-    /<@\/\?\[A-Za-z\]\[A-Za-z0-9:_-\]\*/,
-    'Grammar must retain generic opening and closing compiler-tag matching.',
-  );
+  // The grammar's own regexes: (<)(@[A-Za-z][A-Za-z0-9:_-]*) opens, (</)\s*(@…) closes.
+  const compilerTagRule = JSON.stringify(readJson(grammarPath).repository['avenx-compiler-tag']);
+  assert.match(grammarText, /@\[A-Za-z\]\[A-Za-z0-9:_-\]\*/, 'Grammar must retain generic compiler-tag names.');
+  assert.ok(compilerTagRule.includes('(<)'), 'Grammar must retain generic opening compiler-tag matching.');
+  assert.ok(compilerTagRule.includes('(</)'), 'Grammar must retain generic closing compiler-tag matching.');
 }
 
 function run() {

@@ -45,6 +45,8 @@
         "extensions": [
           ".component.js",
           ".page.js",
+          ".component.avx",
+          ".page.avx",
           ".component.css",
           ".page.css"
         ],
@@ -61,7 +63,8 @@
         "scopeName": "source.avenx",
         "path": "./syntaxes/avenx.tmLanguage.json",
         "embeddedLanguages": {
-          "meta.embedded.block.html.avenx": "html",
+          "meta.embedded.block.javascript": "javascript",
+          "meta.embedded.expression.avenx": "javascript",
           "meta.embedded.block.css": "css"
         }
       }

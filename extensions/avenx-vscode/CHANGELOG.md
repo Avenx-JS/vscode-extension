@@ -59,6 +59,24 @@ diagnostics; they predate this changelog.
 - The extension no longer activates on a workspace that only contains `*.page.css` files: it starts when an Avenx file
   is opened or the folder has an `avenx.config.json`.
 
+### Changed — syntax highlighting
+
+- **The grammar reads Avenx files as they are**: markup at the top level with import lines, declarations
+  (`<state>`, `<computed>`, `<contract>`, `<action>`, `<resource>`), the template and style blocks. Before, it
+  only highlighted a ``static template = `…` `` string inside JavaScript, so a real component was read as
+  JavaScript: `@click` and `@css` showed as errors and the colors broke after the first event attribute. Action and
+  resource bodies, `{{ }}`, `{{{ }}}`, compiler-tag headers (`<@if (a > b)>`, `<@for item in items key="…">`),
+  `@event`, `:binding`, `data-props-*` and `data-ax-*` values are JavaScript; `<@css>` / `<@global>` blocks are CSS
+  with `@def` tokens; component tags (`<UserCard>`) have their own scope.
+- **Comments**: toggling a comment writes `<!-- -->` in the template, `//` in action and resource bodies and `/* */`
+  in style blocks (it wrote `//` everywhere).
+- The **`avx-component` and `avx-page` snippets** insert the Avenx file format instead of a JavaScript class.
+
+### Added — `.avx` files
+
+- **`*.component.avx` and `*.page.avx`**, which the Vite plugin compiles, are Avenx files: highlighting, snippets and
+  the language server, like `*.component.js` / `*.page.js`.
+
 ### Changed — save-time `avenx check` is the fallback
 
 - Save-time diagnostics from the project's `avenx check` run only while the language server is not running, so no

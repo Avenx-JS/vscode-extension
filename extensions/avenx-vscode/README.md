@@ -20,20 +20,22 @@ From the language server, as you type:
 
 Without the server:
 
-- **Syntax highlighting** of templates (`{{ }}`, `{{{ }}}`, `<@…>` compiler tags, `data-ax-*`, `@event`) and of
-  `<@css>` / `<@global>` blocks.
+- **Syntax highlighting** of components, pages and stylesheets: imports, `<state>` / `<computed>` / `<contract>`,
+  `<action>` / `<resource>` with JavaScript bodies, the template (`{{ }}`, `{{{ }}}`, `<@…>` compiler tags with
+  their expressions, components, `@event`, `:binding`, `data-ax-*`, `@css`) and `<@css>` / `<@global>` blocks
+  with `@def` tokens. Toggling a comment in the template writes `<!-- -->`, in an action body `//`.
 - **Snippets** (see below).
 - **Save-time diagnostics** from the project's `avenx check`, used only while the language server is not running
   (see [When the server does not start](#when-the-server-does-not-start)).
 
 ## Supported files
 
-| Files                                   | Language   | What you get                                                                                             |
-| --------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------- |
-| `*.component.js`, `*.page.js`           | Avenx      | Everything in [Features](#features), from the language server                                            |
-| `*.component.css`, `*.page.css`         | Avenx      | Diagnostics, completion, navigation and formatting for stylesheets, from the language server             |
-| `*.app.js`, `*.bridge.js`, `*.guard.js` | JavaScript | VS Code's JavaScript features (TypeScript); plus Avenx diagnostics, navigation and links from the server |
-| `avenx.config.json`                     | JSON       | Read by the language server                                                                              |
+| Files                                                          | Language   | What you get                                                                                             |
+| -------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------- |
+| `*.component.js`, `*.page.js`, `*.component.avx`, `*.page.avx` | Avenx      | Everything in [Features](#features), from the language server                                            |
+| `*.component.css`, `*.page.css`                                | Avenx      | Diagnostics, completion, navigation and formatting for stylesheets, from the language server             |
+| `*.app.js`, `*.bridge.js`, `*.guard.js`                        | JavaScript | VS Code's JavaScript features (TypeScript); plus Avenx diagnostics, navigation and links from the server |
+| `avenx.config.json`                                            | JSON       | Read by the language server                                                                              |
 
 You don't need a `files.associations` entry for these files.
 
@@ -158,22 +160,22 @@ bar item turns yellow and says why, the save-time check takes over, and a notifi
 
 ## Snippets
 
-| Prefix              | Inserts                    |
-| ------------------- | -------------------------- |
-| `avx-component`     | An Avenx component         |
-| `avx-page`          | An Avenx page              |
-| `avx-if`            | A conditional compiler tag |
-| `avx-for`           | A loop compiler tag        |
-| `avx-suspense`      | A suspense block           |
-| `avx-error`         | An error boundary          |
-| `avx-deadlock`      | A deadlock block           |
-| `avx-defer`         | A defer block              |
-| `avx-interpolation` | An escaped interpolation   |
-| `avx-unescaped`     | An unescaped interpolation |
-| `avx-data`          | A `data-ax-*` attribute    |
-| `avx-event`         | An event binding           |
-| `avx-css`           | A scoped `<@css>` block    |
-| `avx-global`        | A `<@global>` block        |
+| Prefix              | Inserts                         |
+| ------------------- | ------------------------------- |
+| `avx-component`     | State, an action and a template |
+| `avx-page`          | A page template                 |
+| `avx-if`            | A conditional compiler tag      |
+| `avx-for`           | A loop compiler tag             |
+| `avx-suspense`      | A suspense block                |
+| `avx-error`         | An error boundary               |
+| `avx-deadlock`      | A deadlock block                |
+| `avx-defer`         | A defer block                   |
+| `avx-interpolation` | An escaped interpolation        |
+| `avx-unescaped`     | An unescaped interpolation      |
+| `avx-data`          | A `data-ax-*` attribute         |
+| `avx-event`         | An event binding                |
+| `avx-css`           | A scoped `<@css>` block         |
+| `avx-global`        | A `<@global>` block             |
 
 In bridges and guards (JavaScript files):
 

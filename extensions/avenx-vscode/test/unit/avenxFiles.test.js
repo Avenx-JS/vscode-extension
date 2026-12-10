@@ -10,7 +10,14 @@ describe('avenxFiles: which files are Avenx files', () => {
   it('the file extensions are those of the avenx language in package.json', () => {
     const language = manifest.contributes.languages.find((entry) => entry.id === 'avenx');
     assert.deepStrictEqual(files.FILE_EXTENSIONS, language.extensions);
-    assert.deepStrictEqual(files.FILE_EXTENSIONS, ['.component.js', '.page.js', '.component.css', '.page.css']);
+    assert.deepStrictEqual(files.FILE_EXTENSIONS, [
+      '.component.js',
+      '.page.js',
+      '.component.avx',
+      '.page.avx',
+      '.component.css',
+      '.page.css',
+    ]);
   });
 
   it('app files, bridges and guards are not in the avenx language: they stay JavaScript', () => {
