@@ -36,7 +36,7 @@ diagnostics; they predate this changelog.
   the extension sets `"[avenx]": { "editor.linkedEditing": true }`. Set it to `false` to turn it off.
 - **Repeated crashes:** after the 5th crash in 3 minutes the server stays stopped; the status item and _Avenx: Show
   Server Version_ say why, and one notification offers _Show Output_, _Restart Server_ and _Report Issue_ (a prefilled
-  server issue with the versions in use).
+  server issue with the versions in use). A crash while messages are being sent to the server restarts it as well.
 - **Development:** `AVENX_SERVER_DEBUG_PORT` sets the server's inspector port when the extension host is debugged
   (default 6010, `0` for a free port), so two Extension Development Hosts can debug side by side; `.vscode/launch.json`
   has _Run Avenx extension_ and _Attach to Avenx server_.

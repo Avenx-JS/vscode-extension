@@ -7,9 +7,9 @@ const { downloadAndUnzipVSCode } = require('@vscode/test-electron');
 /**
  * Runs the smoke suites: each starts VS Code with the extension on its own
  * copy of test/smoke/fixture, with its own user-data dir, and runs
- * test/smoke/<name>.suite.js inside it. Downloads VS Code into .vscode-test
- * on the first run; VSCODE_VERSION picks the version (default: the lowest
- * the extension supports).
+ * test/smoke/<name>.suite.js inside it (through host.js). Downloads VS Code
+ * into .vscode-test on the first run; VSCODE_VERSION picks the version
+ * (default: the lowest the extension supports).
  *
  *   node test/smoke/run.js                 every suite
  *   node test/smoke/run.js restart fallback  only these
@@ -23,6 +23,9 @@ const suitesRoot = path.join(extensionRoot, '.vscode-test', 'suites');
 
 /** A path that does not exist: makes serverModule() fail (fallback suite). */
 const NO_SERVER = path.join(os.tmpdir(), 'avenx-smoke-no-such-server', 'avenx-language-server.js');
+
+/** How long VS Code may take to exit after its suite has passed. */
+const EXIT_GRACE_MS = 30_000;
 
 /**
  * @typedef {object} Suite
@@ -105,17 +108,32 @@ function createUserData(suite) {
 
 /**
  * Starts VS Code like `runTests` of @vscode/test-electron, which always adds
- * `--disable-workspace-trust`; here only trusted suites get it.
- * @returns {Promise<number>} The exit code.
+ * `--disable-workspace-trust`; here only trusted suites get it. Once
+ * `passedFile` exists, VS Code is killed if it does not exit by itself.
+ * @param {string} executable
+ * @param {string[]} args
+ * @param {Record<string, string>} env
+ * @param {string} passedFile
+ * @returns {Promise<string | null>} How VS Code ended abnormally, or null after exit code 0.
  */
-function launch(executable, args, env) {
+function launch(executable, args, env, passedFile) {
   return new Promise((resolve) => {
     const child = spawn(executable, args, { env: { ...process.env, ...env }, stdio: 'inherit' });
-    child.on('error', (error) => {
-      console.error(`Could not start VS Code: ${error.message}`);
-      resolve(1);
-    });
-    child.on('exit', (code, signal) => resolve(code ?? (signal ? 1 : 0)));
+    let killTimer;
+    const poll = setInterval(() => {
+      if (fs.existsSync(passedFile)) {
+        clearInterval(poll);
+        killTimer = setTimeout(() => child.kill('SIGKILL'), EXIT_GRACE_MS);
+      }
+    }, 500);
+    const finish = (problem) => {
+      clearInterval(poll);
+      clearTimeout(killTimer);
+      resolve(problem);
+    };
+
+    child.on('error', (error) => finish(`could not start VS Code: ${error.message}`));
+    child.on('exit', (code, signal) => finish(code === 0 ? null : signal ? `signal ${signal}` : `exit code ${code}`));
   });
 }
 
@@ -155,6 +173,8 @@ async function runSuite(executable, suite) {
 
   const workspace = createWorkspace(suite);
   const userData = createUserData(suite);
+  const passedFile = path.join(suitesRoot, suite.name, 'passed');
+  fs.rmSync(passedFile, { force: true });
   const args = [
     workspace,
     '--disable-extensions',
@@ -167,21 +187,33 @@ async function runSuite(executable, suite) {
     `--user-data-dir=${userData}`,
     `--extensions-dir=${path.join(suitesRoot, 'extensions')}`,
     `--extensionDevelopmentPath=${extensionRoot}`,
-    `--extensionTestsPath=${path.join(__dirname, `${suite.name}.suite.js`)}`,
+    `--extensionTestsPath=${path.join(__dirname, 'host.js')}`,
   ];
 
   try {
-    const code = await launch(executable, args, suite.env ?? {});
+    const env = { ...suite.env, AVENX_SMOKE_SUITE: suite.name, AVENX_SMOKE_PASSED: passedFile };
+    const problem = await launch(executable, args, env, passedFile);
 
-    if (code !== 0) {
-      console.error(`Avenx smoke suite ${suite.name} failed (exit code ${code}).`);
+    // The suite decides, not the exit code: VS Code sometimes crashes while
+    // it closes (seen on Linux), after the suite has passed.
+    if (!fs.existsSync(passedFile)) {
+      console.error(`Avenx smoke suite ${suite.name} failed (${problem ?? 'VS Code exited before the suite ended'}).`);
       printServerLog(userData);
       return false;
     }
 
+    if (problem) {
+      console.warn(`Avenx smoke suite ${suite.name} passed, but VS Code did not close cleanly (${problem}).`);
+    }
+
     return true;
   } finally {
-    fs.rmSync(workspace, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    try {
+      fs.rmSync(workspace, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    } catch (error) {
+      // After a crash of VS Code its child processes may still hold the folder (Windows).
+      console.warn(`Could not remove ${workspace}: ${error.message}`);
+    }
   }
 }
 

@@ -377,6 +377,18 @@ describe('extension', () => {
       assert.strictEqual(api.crashNotifications, 0);
     });
 
+    it('failed writes to a crashed server do not stop the client: the close restarts it', async () => {
+      await activate();
+      const { errorHandler } = lsp.test.clients[0].clientOptions;
+
+      for (let count = 1; count <= 10; count++) {
+        const result = await errorHandler.error(new Error('Channel closed'), undefined, count);
+        assert.deepStrictEqual(result, { action: lsp.ErrorAction.Continue, handled: true });
+      }
+
+      assert.strictEqual((await errorHandler.closed()).action, lsp.CloseAction.Restart);
+    });
+
     it('the 5th crash: failure, warning status item, CLI fallback and one notification instead of the library one', async () => {
       const api = await activate();
       await flush();

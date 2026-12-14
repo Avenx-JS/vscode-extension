@@ -2,6 +2,7 @@ const vscode = require('vscode');
 const fs = require('fs');
 const {
   CloseAction,
+  ErrorAction,
   LanguageClient,
   RequestType,
   NotificationType,
@@ -280,7 +281,12 @@ class AvenxClient {
       // up, the failure is recorded and one actionable notification replaces
       // the library's generic one.
       errorHandler: {
-        error: (error, message, count) => restartPolicy.handler.error(error, message, count),
+        // Not the library's default: it stops the client after 3 errors. When
+        // the server crashes while messages are being sent, each of them fails
+        // ("Channel closed") before the close is noticed, and a stopping
+        // client does not restart the server. The close decides (`closed`);
+        // the errors are only logged.
+        error: () => ({ action: ErrorAction.Continue, handled: true }),
         closed: async () => {
           const result = await restartPolicy.handler.closed();
 
