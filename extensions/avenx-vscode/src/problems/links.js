@@ -23,15 +23,15 @@ const MAX_ISSUE_URL = 7000;
  */
 
 /**
- * The documentation of a problem. An Avenx code links to its own anchor on the
- * error reference, which the docs give every code (`#avx_w41`), whatever page
+ * The documentation of a problem. An avenx-core code links to its own anchor on
+ * the error reference, which the docs give every code (`#avx_w41`), whatever page
  * an older avenx-core names; any other problem to the page the language server
  * gave, else the error reference.
  * @param {Pick<Problem, 'code' | 'docsUrl'>} problem
  * @returns {string}
  */
 function docsUrlFor({ code, docsUrl }) {
-  if (code && /^AVX_[A-Z]+\d+$/.test(code)) {
+  if (code && /^AVX_[A-Z]\d+$/.test(code)) {
     return `${ERRORS_DOCS_URL}#${code.toLowerCase()}`;
   }
 

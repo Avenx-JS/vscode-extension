@@ -36,6 +36,8 @@ describe('links: documentation', () => {
   it('uses the page the language server named for other codes', () => {
     const url = 'https://docs.avenx-js.com/guides/eslint/';
     assert.strictEqual(docsUrlFor({ code: 'no-unused-vars', docsUrl: url }), url);
+    const own = 'https://github.com/Avenx-JS/language-server/tree/main/packages/server#codes-of-the-server';
+    assert.strictEqual(docsUrlFor({ code: 'AVX_LS01', docsUrl: own }), own);
   });
 
   it('falls back to the reference for other codes and never follows a non-https link', () => {
