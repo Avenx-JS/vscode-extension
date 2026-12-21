@@ -29,6 +29,12 @@ diagnostics; they predate this changelog.
   with PKCE through the `vscode://avenx-js.avenx/auth` URI handler); tokens in SecretStorage, refreshed as needed.
   New settings `avenx.community.url` and `avenx.community.apiUrl`.
 
+### Changed — finding the `avenx` CLI
+
+- The CLI is also found in the folders above the project (a monorepo, or an example project in the avenx-core
+  checkout) and, last, as a global install through the `avenx` command on the `PATH`. Before, a project without its
+  own install showed "No avenx CLI" in the Problems and Atlas views.
+
 ### Added — the language server
 
 - **Diagnostics while typing, completion, hover, go to definition, find references, rename, outline, folding, smart

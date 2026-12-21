@@ -3,18 +3,99 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 
+// The npm names avenx-core has been published under.
+const CLI_PACKAGES = ['avenx-core', '@avenx-js/core', 'avenx-js'];
+
+/**
+ * @param {string} file
+ * @returns {boolean}
+ */
+function isFile(file) {
+  try {
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * @param {string} modulesDir A `node_modules` folder.
+ * @returns {string | undefined} The CLI script of an Avenx package in it.
+ */
+function cliIn(modulesDir) {
+  return CLI_PACKAGES.map((name) => path.join(modulesDir, ...name.split('/'), 'bin', 'avenx.js')).find(isFile);
+}
+
+/**
+ * @param {string} dir
+ * @returns {boolean} Whether `dir` is a checkout of avenx-core itself.
+ */
+function isAvenxCheckout(dir) {
+  try {
+    return CLI_PACKAGES.includes(JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).name);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The CLI the project resolves, as Node does: its own `node_modules`, then
+ * those of the folders above it (a project inside a monorepo, or an example
+ * project inside the avenx-core checkout).
+ * @param {string} root A project folder.
+ * @returns {string | null}
+ */
+function findProjectCli(root) {
+  for (let dir = path.resolve(root); ; dir = path.dirname(dir)) {
+    const installed = cliIn(path.join(dir, 'node_modules'));
+    if (installed) {
+      return installed;
+    }
+    const own = path.join(dir, 'bin', 'avenx.js');
+    if (isFile(own) && (dir === path.resolve(root) || isAvenxCheckout(dir))) {
+      return own;
+    }
+    if (path.dirname(dir) === dir) {
+      return null;
+    }
+  }
+}
+
+/**
+ * A global install (`npm install -g`), found through the `avenx` command on
+ * the PATH: `<prefix>/bin/avenx` with the package in `<prefix>/lib/node_modules`,
+ * or on Windows `<prefix>\avenx.cmd` beside `<prefix>\node_modules`.
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {string | null}
+ */
+function findGlobalCli(env = process.env) {
+  const dirs = (env.PATH ?? env.Path ?? '').split(path.delimiter).filter(Boolean);
+
+  for (const dir of dirs) {
+    const command = ['avenx', 'avenx.cmd'].map((name) => path.join(dir, name)).find(isFile);
+    if (!command) {
+      continue;
+    }
+    const script = fs.realpathSync(command);
+    if (script.endsWith('.js')) {
+      return script;
+    }
+    const installed = cliIn(path.join(dir, '..', 'lib', 'node_modules')) ?? cliIn(path.join(dir, 'node_modules'));
+    if (installed) {
+      return path.normalize(installed);
+    }
+  }
+  return null;
+}
+
 /**
  * @param {string} root A project folder.
- * @returns {string | null} The project's `avenx` CLI script, if it has one.
+ * @param {NodeJS.ProcessEnv} [env] For tests: the environment with the PATH.
+ * @returns {string | null} The `avenx` CLI script for the project: its own,
+ *   else a global install.
  */
-function getAvenxCliPath(root) {
-  const candidates = [
-    path.join(root, 'node_modules', 'avenx-core', 'bin', 'avenx.js'),
-    path.join(root, 'node_modules', '@avenx-js', 'core', 'bin', 'avenx.js'),
-    path.join(root, 'bin', 'avenx.js'),
-  ];
-
-  return candidates.find((candidate) => fs.existsSync(candidate)) || null;
+function getAvenxCliPath(root, env = process.env) {
+  return findProjectCli(root) ?? findGlobalCli(env);
 }
 
 /**
@@ -41,7 +122,11 @@ function runAvenxCli(root, args, { timeoutMs = 60_000, signal } = {}) {
   const cliPath = getAvenxCliPath(root);
 
   if (!cliPath) {
-    return Promise.reject(new Error(`No avenx CLI in ${root}. Run npm install there.`));
+    return Promise.reject(
+      new Error(
+        `No avenx CLI for ${root}. Install avenx-core in the project (npm install) or globally (npm install -g).`,
+      ),
+    );
   }
 
   return new Promise((resolve, reject) => {

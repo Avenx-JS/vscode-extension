@@ -183,8 +183,10 @@ If the language server cannot start, the status bar item turns yellow and its to
 has the details.
 
 Highlighting and snippets keep working. In a trusted workspace, saving an Avenx file then runs the project's
-`avenx check --json` and shows its findings. The CLI is looked up in `node_modules/avenx-core/bin/avenx.js`,
-`node_modules/@avenx-js/core/bin/avenx.js` and `bin/avenx.js`.
+`avenx check --json` and shows its findings. The CLI (also for the Problems and Atlas views) is looked up as Node
+resolves it: `node_modules/avenx-core`, `node_modules/@avenx-js/core` or `node_modules/avenx-js` in the project or a
+folder above it, the project's own `bin/avenx.js` (or that of an avenx-core checkout above it), and last a global
+install (`npm install -g`), found through the `avenx` command on the `PATH`.
 
 As soon as the server runs, it takes over diagnostics and the save-time check stops, so no diagnostic shows up twice.
 
