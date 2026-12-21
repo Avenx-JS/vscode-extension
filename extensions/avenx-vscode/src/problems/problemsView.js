@@ -78,6 +78,7 @@ class ProblemsView {
     this.checkFailed = null;
     this.recheckTimer = undefined;
     this.hasChecked = false;
+    this.stale = false;
     /** @type {Node[]} */
     this.tree = [];
 
@@ -94,7 +95,7 @@ class ProblemsView {
       vscode.workspace.onDidCloseTextDocument(() => this.rebuild()),
       vscode.workspace.onDidGrantWorkspaceTrust(() => this.check()),
       this.view.onDidChangeVisibility(({ visible }) => {
-        if (visible && !this.hasChecked) {
+        if (visible && (!this.hasChecked || this.stale)) {
           this.check();
         }
       }),
@@ -103,8 +104,15 @@ class ProblemsView {
     this.rebuild();
   }
 
-  /** Checks the whole application again soon, once saves have settled. */
+  /**
+   * Checks the whole application again soon, once saves have settled. A view
+   * nobody looks at runs nothing: it is stale until it is shown again.
+   */
   scheduleCheck() {
+    if (!this.view.visible) {
+      this.stale = true;
+      return;
+    }
     clearTimeout(this.recheckTimer);
     this.recheckTimer = setTimeout(() => this.check(), RECHECK_DELAY_MS);
   }
@@ -121,6 +129,7 @@ class ProblemsView {
     }
 
     this.hasChecked = true;
+    this.stale = false;
     this.checking = Promise.resolve(
       vscode.window.withProgress({ location: { viewId: VIEW_ID } }, () => this.runChecks()),
     ).finally(() => {

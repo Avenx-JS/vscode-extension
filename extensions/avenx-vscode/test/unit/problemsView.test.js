@@ -84,6 +84,22 @@ describe('ProblemsView', () => {
     assert.strictEqual(card[0].docsUrl, 'https://avenx-js.com/troubleshooting/errors#avx-e99-x');
   });
 
+  it('runs no check after a save while the view is hidden, but when it is shown again', async () => {
+    const log = path.join(require('os').tmpdir(), `avenx-problems-${process.pid}.log`);
+    require('fs').rmSync(log, { force: true });
+    process.env.AVENX_STUB_LOG = log;
+    view.view.visible = false;
+    vscode.workspace.onDidSaveTextDocument.fire({ fileName: CARD });
+    await new Promise((resolve) => setTimeout(resolve, 1700));
+    assert.ok(!require('fs').existsSync(log), 'avenx check ran for a hidden view');
+
+    view.view.visible = true;
+    view.view.onDidChangeVisibility.fire({ visible: true });
+    await view.checking;
+    assert.match(require('fs').readFileSync(log, 'utf8'), / check --json\n/);
+    require('fs').rmSync(log, { force: true });
+  });
+
   it('does not run the CLI in Restricted Mode and says why', async () => {
     vscode.workspace.isTrusted = false;
     await view.check();

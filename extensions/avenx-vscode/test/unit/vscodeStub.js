@@ -334,6 +334,7 @@ function createVscodeStub() {
           id,
           options,
           selection: [],
+          visible: true,
           message: undefined,
           badge: undefined,
           description: undefined,
