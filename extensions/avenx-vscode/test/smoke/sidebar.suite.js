@@ -1,6 +1,6 @@
 const assert = require('assert');
 const vscode = require('vscode');
-const { openCardAndActivate, waitFor } = require('./helpers');
+const { openCardAndActivate, stubCliRuns, waitFor } = require('./helpers');
 
 /**
  * The Avenx sidebar in a real VS Code: the activity bar container opens, the
@@ -27,13 +27,20 @@ async function run() {
 
   const { problems, atlas } = api.sidebar;
   await problems.check();
-  const stub = await waitFor('the stub CLI problem in the Avenx view', () =>
+  assert.ok(
+    stubCliRuns().some((run) => run === 'check --json'),
+    `avenx check --json did not run: ${JSON.stringify(stubCliRuns())}`,
+  );
+  // The fixture component is open: the view shows what the language server
+  // says about its current text, the undeclared {{ missing }} on line 4.
+  const card = await waitFor('the fixture component\u2019s problem in the Avenx view', () =>
     problems
       .getChildren()
       .flatMap((file) => problems.getChildren(file))
-      .find((node) => node.problem.code === 'AVX_STUB'),
+      .find((node) => node.problem.relativePath === 'src/components/card.component.js'),
   );
-  assert.strictEqual(stub.problem.relativePath, 'src/components/card.component.js');
+  assert.strictEqual(card.problem.line, 3);
+  assert.strictEqual(card.problem.source, 'avenx');
 
   await atlas.load();
   assert.ok(!atlas.state.error, `Atlas failed: ${atlas.state.error}`);
