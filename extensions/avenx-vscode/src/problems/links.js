@@ -2,8 +2,8 @@
 // about it and a Copilot prompt to fix it. No `vscode` here, so it is tested
 // under plain Node.
 
-const DOCS_URL = 'https://avenx-js.com';
-const ERRORS_DOCS_URL = `${DOCS_URL}/troubleshooting/errors`;
+const DOCS_URL = 'https://docs.avenx-js.com';
+const ERRORS_DOCS_URL = `${DOCS_URL}/troubleshooting/errors/`;
 const ISSUES_URL = 'https://github.com/Avenx-JS/avenx-js/issues/new';
 
 /** GitHub refuses issue URLs much longer than this. */
@@ -23,19 +23,20 @@ const MAX_ISSUE_URL = 7000;
  */
 
 /**
- * The documentation of a problem: the page the language server gave, else the
- * code's entry on the error reference, found by a text fragment because its
- * anchor also carries the code's name, which `avenx check --json` leaves out.
+ * The documentation of a problem. An Avenx code links to its own anchor on the
+ * error reference, which the docs give every code (`#avx_w41`), whatever page
+ * an older avenx-core names; any other problem to the page the language server
+ * gave, else the error reference.
  * @param {Pick<Problem, 'code' | 'docsUrl'>} problem
  * @returns {string}
  */
 function docsUrlFor({ code, docsUrl }) {
-  if (docsUrl && /^https:\/\//.test(docsUrl)) {
-    return docsUrl;
+  if (code && /^AVX_[A-Z]+\d+$/.test(code)) {
+    return `${ERRORS_DOCS_URL}#${code.toLowerCase()}`;
   }
 
-  if (code && /^AVX_[A-Z]\d+$/.test(code)) {
-    return `${ERRORS_DOCS_URL}#:~:text=${encodeURIComponent(`${code} —`)}`;
+  if (docsUrl && /^https:\/\//.test(docsUrl)) {
+    return docsUrl;
   }
 
   return ERRORS_DOCS_URL;

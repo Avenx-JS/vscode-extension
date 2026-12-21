@@ -29,6 +29,12 @@ diagnostics; they predate this changelog.
   with PKCE through the `vscode://avenx-js.avenx/auth` URI handler); tokens in SecretStorage, refreshed as needed.
   New settings `avenx.community.url` and `avenx.community.apiUrl`.
 
+### Fixed — documentation links
+
+- **Open Documentation** opened `avenx-js.com/troubleshooting/errors`, which does not exist (404). It now opens the
+  code's own anchor on [docs.avenx-js.com](https://docs.avenx-js.com/troubleshooting/errors/) (`#avx_w41`), also for
+  diagnostics whose avenx-core still names the old address.
+
 ### Changed — finding the `avenx` CLI
 
 - The CLI is also found in the folders above the project (a monorepo, or an example project in the avenx-core
