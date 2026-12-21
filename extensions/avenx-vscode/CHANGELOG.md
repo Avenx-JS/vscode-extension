@@ -15,6 +15,20 @@ The extension now runs the [Avenx language server](https://github.com/Avenx-JS/l
 see the compatibility matrix). Earlier versions brought the grammar, snippets and save-time `avenx check`
 diagnostics; they predate this changelog.
 
+### Added — the Avenx sidebar
+
+- **Avenx in the activity bar**, with a badge for the application's problems.
+- **Problems view:** every Avenx diagnostic of the application by file: the language server's for open files,
+  `avenx check --json` for the rest (trusted workspaces). Per problem: **Fix with Copilot** (Copilot Chat with the
+  file and the diagnostic; the clipboard without it), **Open Documentation** and **Report Issue on GitHub** (a
+  prefilled issue in Avenx-JS/avenx-js, never with source code).
+- **Atlas view:** the compiler's application model from `avenx atlas --json` as an interactive graph, in the
+  sidebar and in an editor tab (**Open Atlas Graph**): kind filters, search, focus on a node's neighbourhood,
+  dependencies and dependents, double click to open the source.
+- **Community sign-in:** the `Avenx Community` authentication provider. Sign in in the browser (authorization code
+  with PKCE through the `vscode://avenx-js.avenx/auth` URI handler); tokens in SecretStorage, refreshed as needed.
+  New settings `avenx.community.url` and `avenx.community.apiUrl`.
+
 ### Added — the language server
 
 - **Diagnostics while typing, completion, hover, go to definition, find references, rename, outline, folding, smart

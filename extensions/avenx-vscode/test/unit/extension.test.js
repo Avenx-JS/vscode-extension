@@ -5,6 +5,7 @@ const { createDocument, createVscodeStub, load } = require('./vscodeStub');
 const { createLanguageClientStub } = require('./languageClientStub');
 
 const flush = () => new Promise(setImmediate);
+const manifestCommands = () => require('../../package.json').contributes.commands.map((command) => command.command);
 
 describe('extension', () => {
   let vscode;
@@ -15,7 +16,7 @@ describe('extension', () => {
 
   /** Activates the extension; `mode` is an ExtensionMode. */
   async function activate({ mode = vscode.ExtensionMode.Production } = {}) {
-    context = { subscriptions: [], extensionMode: mode };
+    context = vscode.test.createContext(mode);
     return extension.activate(context);
   }
 
@@ -63,13 +64,50 @@ describe('extension', () => {
       });
     });
 
-    it('registers the three commands', async () => {
+    it('registers the server, sidebar and community commands', async () => {
       await activate();
       assert.deepStrictEqual([...vscode.commands.registered.keys()].sort(), [
+        'avenx.atlas.openPanel',
+        'avenx.atlas.refresh',
+        'avenx.community.open',
+        'avenx.community.signIn',
+        'avenx.community.signOut',
+        'avenx.openDocumentation',
+        'avenx.problems.copyMessage',
+        'avenx.problems.fixWithCopilot',
+        'avenx.problems.open',
+        'avenx.problems.openDocs',
+        'avenx.problems.refresh',
+        'avenx.problems.reportIssue',
         'avenx.restartServer',
         'avenx.showOutput',
         'avenx.showServerVersion',
       ]);
+    });
+
+    it('contributes a command for every command it registers', async () => {
+      await activate();
+      const contributed = new Set(manifestCommands());
+      for (const id of vscode.commands.registered.keys()) {
+        assert.ok(contributed.has(id), `${id} is not in package.json`);
+      }
+    });
+
+    it('registers the Avenx sidebar: problems, Atlas and the community account', async () => {
+      await activate();
+      assert.deepStrictEqual(
+        vscode.window.treeViews.map((view) => view.id),
+        ['avenx.problems', 'avenx.community'],
+      );
+      assert.deepStrictEqual(
+        vscode.window.webviewViewProviders.map((entry) => entry.id),
+        ['avenx.atlas'],
+      );
+      assert.deepStrictEqual(
+        vscode.authentication.providers.map((entry) => [entry.id, entry.label]),
+        [['avenx-community', 'Avenx Community']],
+      );
+      assert.strictEqual(vscode.window.uriHandlers.length, 1);
     });
 
     it('answers workspace/configuration for avenx with the resolved settings', async () => {
@@ -182,7 +220,7 @@ describe('extension', () => {
     });
 
     it('a restart requested while the server is still starting waits for the start', async () => {
-      context = { subscriptions: [], extensionMode: vscode.ExtensionMode.Production };
+      context = vscode.test.createContext(vscode.ExtensionMode.Production);
       const activation = extension.activate(context);
       vscode.commands.executeCommand('avenx.restartServer');
       const api = await activation;
@@ -545,7 +583,7 @@ describe('extension', () => {
     }
 
     it('shows starting right away, then the core version once running: never "not running"', async () => {
-      context = { subscriptions: [], extensionMode: vscode.ExtensionMode.Production };
+      context = vscode.test.createContext(vscode.ExtensionMode.Production);
       const activation = extension.activate(context);
       assert.strictEqual(statusItem().text, '$(loading~spin) Avenx', 'not starting before the queued start runs');
       const texts = recordTexts();

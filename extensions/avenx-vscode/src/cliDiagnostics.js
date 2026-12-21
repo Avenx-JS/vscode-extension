@@ -1,9 +1,9 @@
 const vscode = require('vscode');
-const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const settings = require('./settings');
 const { hasAvenxExtension } = require('./avenxFiles');
+const { getAvenxCliPath } = require('./project');
 
 /**
  * Save-time diagnostics from the project's `avenx check --json`: the fallback
@@ -183,20 +183,6 @@ class CliDiagnostics {
 function getWorkspaceRoot(document) {
   const workspaceFolder = vscode.workspace.getWorkspaceFolder(document.uri);
   return workspaceFolder ? workspaceFolder.uri.fsPath : null;
-}
-
-/**
- * @param {string} workspaceRoot
- * @returns {string | null} The project's `avenx` CLI script, if it has one.
- */
-function getAvenxCliPath(workspaceRoot) {
-  const candidates = [
-    path.join(workspaceRoot, 'node_modules', 'avenx-core', 'bin', 'avenx.js'),
-    path.join(workspaceRoot, 'node_modules', '@avenx-js', 'core', 'bin', 'avenx.js'),
-    path.join(workspaceRoot, 'bin', 'avenx.js'),
-  ];
-
-  return candidates.find((candidate) => fs.existsSync(candidate)) || null;
 }
 
 /**

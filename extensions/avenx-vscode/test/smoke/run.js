@@ -45,6 +45,7 @@ const SUITES = [
   { name: 'settings', workspaceCore: true },
   { name: 'fallback', stubCli: true, env: { AVENX_TEST_SERVER_MODULE: NO_SERVER } },
   { name: 'crash', stubCli: true },
+  { name: 'sidebar', stubCli: true },
   { name: 'modules', fixture: 'modules-fixture', workspaceCore: true },
   {
     name: 'restricted',

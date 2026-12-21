@@ -60,6 +60,52 @@ class SnippetString {
   }
 }
 
+class EventEmitter {
+  constructor() {
+    this.event = createEvent();
+  }
+
+  fire(value) {
+    this.event.fire(value);
+  }
+
+  dispose() {}
+}
+
+class TreeItem {
+  constructor(labelOrUri, collapsibleState) {
+    if (typeof labelOrUri === 'string') {
+      this.label = labelOrUri;
+    } else {
+      this.resourceUri = labelOrUri;
+    }
+    this.collapsibleState = collapsibleState;
+  }
+}
+
+class ThemeIcon {
+  constructor(id, color) {
+    this.id = id;
+    this.color = color;
+  }
+}
+
+class MarkdownString {
+  constructor(value = '') {
+    this.value = value;
+  }
+
+  appendMarkdown(value) {
+    this.value += value;
+    return this;
+  }
+
+  appendText(value) {
+    this.value += value;
+    return this;
+  }
+}
+
 class ThemeColor {
   constructor(id) {
     this.id = id;
@@ -74,6 +120,10 @@ class Uri {
 
   static file(fsPath) {
     return new Uri('file', path.resolve(fsPath));
+  }
+
+  static joinPath(base, ...segments) {
+    return new Uri(base.scheme, path.join(base.fsPath, ...segments));
   }
 
   static parse(value) {
@@ -219,6 +269,13 @@ function createVscodeStub() {
     SnippetString,
     ThemeColor,
     Uri,
+    EventEmitter,
+    TreeItem,
+    ThemeIcon,
+    MarkdownString,
+    TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 },
+    ProgressLocation: { SourceControl: 1, Window: 10, Notification: 15 },
+    ViewColumn: { Active: -1, Beside: -2, One: 1 },
     DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2, Hint: 3 },
     StatusBarAlignment: { Left: 1, Right: 2 },
     ConfigurationTarget: { Global: 1, Workspace: 2, WorkspaceFolder: 3 },
@@ -226,6 +283,13 @@ function createVscodeStub() {
     version: '1.91.0',
 
     env: {
+      uriScheme: 'vscode',
+      clipboard: {
+        text: '',
+        async writeText(text) {
+          vscode.env.clipboard.text = text;
+        },
+      },
       /** Every URI opened with `openExternal`. */
       opened: [],
       async openExternal(uri) {
@@ -243,6 +307,17 @@ function createVscodeStub() {
           (folder) => uri.fsPath === folder.uri.fsPath || uri.fsPath.startsWith(folder.uri.fsPath + path.sep),
         );
       },
+      textDocuments: [],
+      /** Answers with `foundFiles`: Uris, or nothing. */
+      foundFiles: [],
+      async findFiles() {
+        return vscode.workspace.foundFiles;
+      },
+      asRelativePath(pathOrUri) {
+        const fsPath = typeof pathOrUri === 'string' ? pathOrUri : pathOrUri.fsPath;
+        const folder = workspaceFolders.find((entry) => fsPath.startsWith(entry.uri.fsPath + path.sep));
+        return folder ? path.relative(folder.uri.fsPath, fsPath).split(path.sep).join('/') : fsPath;
+      },
       onDidSaveTextDocument,
       onDidCloseTextDocument,
       onDidGrantWorkspaceTrust,
@@ -251,6 +326,45 @@ function createVscodeStub() {
 
     window: {
       activeTextEditor: undefined,
+      treeViews: [],
+      webviewViewProviders: [],
+      uriHandlers: [],
+      createTreeView(id, options) {
+        const view = {
+          id,
+          options,
+          selection: [],
+          visible: true,
+          message: undefined,
+          badge: undefined,
+          description: undefined,
+          onDidChangeVisibility: createEvent(),
+          dispose() {},
+        };
+        vscode.window.treeViews.push(view);
+        return view;
+      },
+      registerTreeDataProvider(id, provider) {
+        vscode.window.treeViews.push({ id, provider, dispose() {} });
+        return { dispose() {} };
+      },
+      registerWebviewViewProvider(id, provider) {
+        vscode.window.webviewViewProviders.push({ id, provider });
+        return { dispose() {} };
+      },
+      registerUriHandler(handler) {
+        vscode.window.uriHandlers.push(handler);
+        return { dispose() {} };
+      },
+      async withProgress(_options, task) {
+        return task(
+          { report() {} },
+          { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) },
+        );
+      },
+      async showTextDocument(uri, options) {
+        vscode.window.shown = { uri, options };
+      },
       onDidChangeActiveTextEditor,
       createStatusBarItem(id, alignment, priority) {
         const item = {
@@ -299,6 +413,12 @@ function createVscodeStub() {
 
     languages: {
       collections: [],
+      onDidChangeDiagnostics: createEvent(),
+      /** What `getDiagnostics()` answers: [Uri, Diagnostic[]] pairs. */
+      diagnostics: [],
+      getDiagnostics() {
+        return vscode.languages.diagnostics;
+      },
       /** `{ selector, provider, disposed }` per registered completion provider. */
       completionProviders: [],
       registerCompletionItemProvider(selector, provider) {
@@ -317,12 +437,28 @@ function createVscodeStub() {
       },
     },
 
+    authentication: {
+      providers: [],
+      registerAuthenticationProvider(id, label, provider) {
+        vscode.authentication.providers.push({ id, label, provider });
+        return { dispose() {} };
+      },
+      async getSession(id, scopes, options) {
+        const entry = vscode.authentication.providers.find((candidate) => candidate.id === id);
+        const sessions = await entry?.provider.getSessions(scopes);
+        return sessions?.[0] ?? (options?.createIfNone ? entry?.provider.createSession(scopes) : undefined);
+      },
+    },
+
     commands: {
       registered: commands,
       executed: [],
       registerCommand(id, handler) {
         commands.set(id, handler);
         return { dispose: () => commands.delete(id) };
+      },
+      async getCommands() {
+        return [...commands.keys()];
       },
       executeCommand(id, ...args) {
         vscode.commands.executed.push(id);
@@ -334,6 +470,35 @@ function createVscodeStub() {
     // Test helpers, not part of the API.
     test: {
       configuration,
+      /** An ExtensionContext with in-memory state and secrets. */
+      createContext(extensionMode = 3) {
+        const state = new Map();
+        const secrets = new Map();
+        const onDidChangeSecrets = createEvent();
+        return {
+          subscriptions: [],
+          extensionMode,
+          extensionUri: Uri.file(extensionRoot),
+          extension: { id: 'avenx-js.avenx', packageJSON: require(path.join(extensionRoot, 'package.json')) },
+          workspaceState: {
+            get: (key) => state.get(key),
+            update: async (key, value) => state.set(key, value),
+          },
+          secrets: {
+            map: secrets,
+            get: async (key) => secrets.get(key),
+            store: async (key, value) => {
+              secrets.set(key, value);
+              onDidChangeSecrets.fire({ key });
+            },
+            delete: async (key) => {
+              secrets.delete(key);
+              onDidChangeSecrets.fire({ key });
+            },
+            onDidChange: onDidChangeSecrets,
+          },
+        };
+      },
       messages,
       statusBarItems,
       outputLines,

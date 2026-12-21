@@ -31,7 +31,9 @@
   ],
   "activationEvents": [
     "onLanguage:avenx",
-    "workspaceContains:**/avenx.config.json"
+    "workspaceContains:**/avenx.config.json",
+    "onUri",
+    "onAuthenticationRequest:avenx-community"
   ],
   "main": "./extension.js",
   "contributes": {
@@ -273,6 +275,18 @@
           "scope": "resource",
           "markdownDeprecationMessage": "Use `#avenx.diagnostics.debounceMs#` instead.",
           "description": "Deprecated: use avenx.diagnostics.debounceMs."
+        },
+        "avenx.community.url": {
+          "type": "string",
+          "default": "http://localhost:4200",
+          "scope": "application",
+          "markdownDescription": "The Avenx Community web app, where you sign in (its `/authorize/vscode` page)."
+        },
+        "avenx.community.apiUrl": {
+          "type": "string",
+          "default": "http://localhost:3000",
+          "scope": "application",
+          "markdownDescription": "The Avenx Community API that issues the session after sign-in."
         }
       }
     },
@@ -291,12 +305,224 @@
         "command": "avenx.showServerVersion",
         "title": "Show Server Version",
         "category": "Avenx"
+      },
+      {
+        "command": "avenx.problems.refresh",
+        "title": "Check the Application",
+        "category": "Avenx",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "avenx.problems.open",
+        "title": "Go to Problem",
+        "category": "Avenx"
+      },
+      {
+        "command": "avenx.problems.openDocs",
+        "title": "Open Documentation",
+        "category": "Avenx",
+        "icon": "$(book)"
+      },
+      {
+        "command": "avenx.problems.reportIssue",
+        "title": "Report Issue on GitHub",
+        "category": "Avenx",
+        "icon": "$(github)"
+      },
+      {
+        "command": "avenx.problems.fixWithCopilot",
+        "title": "Fix with Copilot",
+        "category": "Avenx",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "avenx.problems.copyMessage",
+        "title": "Copy Message",
+        "category": "Avenx"
+      },
+      {
+        "command": "avenx.openDocumentation",
+        "title": "Open Avenx Documentation",
+        "category": "Avenx",
+        "icon": "$(book)"
+      },
+      {
+        "command": "avenx.atlas.refresh",
+        "title": "Reload Atlas",
+        "category": "Avenx",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "avenx.atlas.openPanel",
+        "title": "Open Atlas Graph",
+        "category": "Avenx",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "avenx.community.signIn",
+        "title": "Sign in to the Avenx Community",
+        "category": "Avenx",
+        "icon": "$(sign-in)"
+      },
+      {
+        "command": "avenx.community.signOut",
+        "title": "Sign out of the Avenx Community",
+        "category": "Avenx",
+        "icon": "$(sign-out)"
+      },
+      {
+        "command": "avenx.community.open",
+        "title": "Open the Avenx Community",
+        "category": "Avenx",
+        "icon": "$(link-external)"
       }
     ],
     "configurationDefaults": {
       "[avenx]": {
         "editor.linkedEditing": true
       }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "avenx",
+          "title": "Avenx",
+          "icon": "icons/avenx-activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "avenx": [
+        {
+          "id": "avenx.problems",
+          "name": "Problems",
+          "icon": "icons/avenx-activity.svg",
+          "contextualTitle": "Avenx"
+        },
+        {
+          "type": "webview",
+          "id": "avenx.atlas",
+          "name": "Atlas",
+          "icon": "icons/avenx-activity.svg",
+          "contextualTitle": "Avenx"
+        },
+        {
+          "id": "avenx.community",
+          "name": "Community",
+          "icon": "icons/avenx-activity.svg",
+          "contextualTitle": "Avenx"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "avenx.problems",
+        "contents": "No Avenx problems found yet.\n[Check the Application](command:avenx.problems.refresh)\nRead the [Avenx documentation](command:avenx.openDocumentation)."
+      },
+      {
+        "view": "avenx.community",
+        "contents": "Sign in with your Avenx Community account. You sign in in your browser; VS Code never sees your password.\n[Sign in](command:avenx.community.signIn)",
+        "when": "!avenx.community.signedIn"
+      }
+    ],
+    "authentication": [
+      {
+        "id": "avenx-community",
+        "label": "Avenx Community"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "avenx.problems.refresh",
+          "when": "view == avenx.problems",
+          "group": "navigation@1"
+        },
+        {
+          "command": "avenx.openDocumentation",
+          "when": "view == avenx.problems",
+          "group": "navigation@2"
+        },
+        {
+          "command": "avenx.atlas.openPanel",
+          "when": "view == avenx.atlas",
+          "group": "navigation@1"
+        },
+        {
+          "command": "avenx.atlas.refresh",
+          "when": "view == avenx.atlas",
+          "group": "navigation@2"
+        },
+        {
+          "command": "avenx.community.signIn",
+          "when": "view == avenx.community && !avenx.community.signedIn",
+          "group": "navigation"
+        },
+        {
+          "command": "avenx.community.signOut",
+          "when": "view == avenx.community && avenx.community.signedIn",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "avenx.problems.fixWithCopilot",
+          "when": "view == avenx.problems && viewItem =~ /avenxProblem\\b/",
+          "group": "inline@1"
+        },
+        {
+          "command": "avenx.problems.openDocs",
+          "when": "view == avenx.problems && viewItem =~ /avenxProblem\\b/",
+          "group": "inline@2"
+        },
+        {
+          "command": "avenx.problems.reportIssue",
+          "when": "view == avenx.problems && viewItem =~ /avenxProblem\\b/",
+          "group": "inline@3"
+        },
+        {
+          "command": "avenx.problems.fixWithCopilot",
+          "when": "view == avenx.problems && viewItem =~ /avenxProblem\\b/",
+          "group": "1_fix@1"
+        },
+        {
+          "command": "avenx.problems.openDocs",
+          "when": "view == avenx.problems && viewItem =~ /avenxProblem\\b/",
+          "group": "2_help@1"
+        },
+        {
+          "command": "avenx.problems.reportIssue",
+          "when": "view == avenx.problems && viewItem =~ /avenxProblem\\b/",
+          "group": "2_help@2"
+        },
+        {
+          "command": "avenx.problems.copyMessage",
+          "when": "view == avenx.problems && viewItem =~ /avenxProblem\\b/",
+          "group": "3_copy@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "avenx.problems.open",
+          "when": "false"
+        },
+        {
+          "command": "avenx.problems.openDocs",
+          "when": "false"
+        },
+        {
+          "command": "avenx.problems.reportIssue",
+          "when": "false"
+        },
+        {
+          "command": "avenx.problems.fixWithCopilot",
+          "when": "false"
+        },
+        {
+          "command": "avenx.problems.copyMessage",
+          "when": "false"
+        }
+      ]
     }
   },
   "scripts": {

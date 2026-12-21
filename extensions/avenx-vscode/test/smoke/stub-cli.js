@@ -25,3 +25,15 @@ if (process.argv[2] === 'check' && process.argv.includes('--json')) {
   };
   process.stdout.write(JSON.stringify(report));
 }
+
+if (process.argv[2] === 'atlas' && process.argv.includes('--json')) {
+  const model = {
+    atlasVersion: 1,
+    summary: { nodes: 1, edges: 0, unresolved: 0, counts: { component: 1 } },
+    nodes: [{ id: 'component:Card', kind: 'component', name: 'Card', file: 'src/components/card.component.js' }],
+    edges: [],
+    unresolved: [],
+  };
+  // Like the real CLI, a compiler warning may come first.
+  process.stdout.write(`[AVX_W00] a warning before the model\n${JSON.stringify(model)}`);
+}

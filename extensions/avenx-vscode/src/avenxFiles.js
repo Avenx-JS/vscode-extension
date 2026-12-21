@@ -43,7 +43,13 @@ const DOCUMENT_SELECTOR = Object.freeze([
  * What package.json `activationEvents` must be (a unit test checks it): an
  * Avenx file is opened, or the workspace is an Avenx project.
  */
-const ACTIVATION_EVENTS = Object.freeze([`onLanguage:${LANGUAGE_ID}`, `workspaceContains:**/${CONFIG_FILE}`]);
+const ACTIVATION_EVENTS = Object.freeze([
+  `onLanguage:${LANGUAGE_ID}`,
+  `workspaceContains:**/${CONFIG_FILE}`,
+  // The browser hands the community sign-in code back through the URI handler.
+  'onUri',
+  'onAuthenticationRequest:avenx-community',
+]);
 
 /**
  * @typedef {{ languageId: string, fileName: string, uri: { scheme: string } }} DocumentLike
