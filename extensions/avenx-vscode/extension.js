@@ -4,6 +4,9 @@ const { CliDiagnostics } = require('./src/cliDiagnostics');
 const { StatusItem } = require('./src/status');
 const { ModuleSnippets } = require('./src/moduleSnippets');
 const settings = require('./src/settings');
+const { registerProblemsView } = require('./src/problems/problemsView');
+const { registerAtlasView } = require('./src/atlas/atlasView');
+const { registerCommunity } = require('./src/community/auth');
 
 /** @type {AvenxClient | undefined} */
 let avenxClient;
@@ -63,6 +66,14 @@ async function activate(context) {
     vscode.commands.registerCommand('avenx.showServerVersion', () => showServerVersion(client)),
   );
 
+  // The Avenx sidebar: application problems, the Atlas graph, the community
+  // account. They need no language server, so they come up before it starts.
+  const sidebar = {
+    problems: registerProblemsView(context),
+    atlas: registerAtlasView(context),
+    community: registerCommunity(context),
+  };
+
   client.announceStart();
   await enqueue(() => client.start());
 
@@ -86,6 +97,8 @@ async function activate(context) {
     },
     /** Waits until queued starts and restarts are done. */
     ready: () => queue,
+    /** The sidebar's problems view, Atlas view and community sign-in, for tests. */
+    sidebar,
   };
 }
 

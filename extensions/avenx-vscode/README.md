@@ -28,6 +28,32 @@ Without the server:
 - **Save-time diagnostics** from the project's `avenx check`, used only while the language server is not running
   (see [When the server does not start](#when-the-server-does-not-start)).
 
+## The Avenx sidebar
+
+The Avenx logo in the activity bar opens a sidebar with three views.
+
+- **Problems:** every Avenx diagnostic of the application, grouped by file, with a badge on the logo. Open files
+  show what the language server reports as you type; the rest comes from the project's `avenx check --json`, run
+  when the view opens, after you save and from the refresh button. Each problem has:
+  - **Fix with Copilot** ($(sparkle)): opens Copilot Chat (agent mode where available) with the file, the
+    diagnostic and its documentation. Without Copilot Chat the prompt goes to the clipboard.
+  - **Open Documentation** ($(book)): the diagnostic's entry in the
+    [error reference](https://avenx-js.com/troubleshooting/errors). The view's own book button opens the
+    [Avenx documentation](https://avenx-js.com).
+  - **Report Issue on GitHub** ($(github)): a new issue in
+    [Avenx-JS/avenx-js](https://github.com/Avenx-JS/avenx-js/issues), filled in with the code, message, location and
+    versions. It never includes your source code; you review it before submitting.
+- **Atlas:** the compiler's semantic model of the application ([Avenx Atlas](https://avenx-js.com/core-concepts/atlas/),
+  from `avenx atlas --json`) as a graph: routes, guards, pages, components and bridges by default, and handlers,
+  bindings, actions, computed values, getters, state and events at a click on their kind. Search with Enter selects
+  a node; a selected node lists what it depends on and what uses it, **Focus** shows only what is within two steps,
+  and a double click opens its source. Drag to pan, scroll to zoom. **Open Atlas Graph** opens it in an editor tab.
+  It reloads after you save.
+- **Community:** sign in with your Avenx Community account. VS Code opens the community in your browser, you sign
+  in and approve there, and the browser hands VS Code a single-use code (OAuth 2.0 with PKCE). VS Code never sees
+  your password; the session's tokens are kept in the system keychain (SecretStorage) and appear under
+  **Accounts**. Set `avenx.community.url` and `avenx.community.apiUrl` to the community you use.
+
 ## Supported files
 
 | Files                                                          | Language   | What you get                                                                                             |
@@ -77,36 +103,44 @@ extension page. They may ship a server pre-release, for testing with `avenx-core
 Loading the project's `avenx-core` and running `avenx check` both run code from the workspace. In Restricted Mode:
 
 - the language server uses its bundled `avenx-core`;
-- `avenx check` never runs;
+- `avenx check` never runs, so the **Problems** view shows only open files;
+- `avenx atlas` never runs, so the **Atlas** view asks you to trust the workspace;
 - everything else works.
 
 When you trust the workspace, the server restarts and switches to the project's `avenx-core`.
 
 ## Commands
 
-| Command                            | What it does                                                   |
-| ---------------------------------- | -------------------------------------------------------------- |
-| **Avenx: Restart Language Server** | Stops and starts the server, e.g. after updating `avenx-core`. |
-| **Avenx: Show Output**             | Opens the "Avenx Language Server" output.                      |
-| **Avenx: Show Server Version**     | Shows the server version and the `avenx-core` in use.          |
+| Command                                                  | What it does                                                   |
+| -------------------------------------------------------- | -------------------------------------------------------------- |
+| **Avenx: Restart Language Server**                       | Stops and starts the server, e.g. after updating `avenx-core`. |
+| **Avenx: Show Output**                                   | Opens the "Avenx Language Server" output.                      |
+| **Avenx: Show Server Version**                           | Shows the server version and the `avenx-core` in use.          |
+| **Avenx: Check the Application**                         | Runs `avenx check` on the whole application (Problems view).   |
+| **Avenx: Open Atlas Graph**                              | Opens the Atlas graph in an editor tab.                        |
+| **Avenx: Reload Atlas**                                  | Loads the application model again.                             |
+| **Avenx: Open Avenx Documentation**                      | Opens avenx-js.com.                                            |
+| **Avenx: Sign in to the Avenx Community** / **Sign out** | Browser sign-in to the community, and sign-out.                |
 
 Clicking the Avenx status bar item opens the output too.
 
 ## Settings
 
-| Setting                                | Default     | Description                                                                                   |
-| -------------------------------------- | ----------- | --------------------------------------------------------------------------------------------- |
-| `avenx.diagnostics.enable`             | `true`      | Show Avenx diagnostics.                                                                       |
-| `avenx.diagnostics.debounceMs`         | `150`       | Milliseconds to wait after the last change before diagnostics are computed.                   |
-| `avenx.diagnostics.accessibility`      | `true`      | Report accessibility problems (`AVX_W65`…`AVX_W75`).                                          |
-| `avenx.diagnostics.componentTagNaming` | `true`      | Report component tags in the wrong casing.                                                    |
-| `avenx.diagnostics.typeCheck`          | `off`       | `off`, `warning` or `error`: report TypeScript type errors in action bodies and expressions.  |
-| `avenx.diagnostics.css`                | `true`      | Report CSS problems in stylesheet sections and `style` attributes.                            |
-| `avenx.completion.snippets`            | `true`      | Offer snippet completions from the language server.                                           |
-| `avenx.format.enable`                  | `true`      | Format Avenx files with Prettier and the avenx-core plugin.                                   |
-| `avenx.coreResolution`                 | `workspace` | `workspace`: the project's `avenx-core` when supported; `bundled`: always the server's own.   |
-| `avenx.server.logLevel`                | `info`      | `error`, `warn`, `info` or `debug`.                                                           |
-| `avenx.trace.server`                   | `off`       | Traces the messages between VS Code and the server (`off`, `messages`, `compact`, `verbose`). |
+| Setting                                | Default                 | Description                                                                                   |
+| -------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------- |
+| `avenx.diagnostics.enable`             | `true`                  | Show Avenx diagnostics.                                                                       |
+| `avenx.diagnostics.debounceMs`         | `150`                   | Milliseconds to wait after the last change before diagnostics are computed.                   |
+| `avenx.diagnostics.accessibility`      | `true`                  | Report accessibility problems (`AVX_W65`…`AVX_W75`).                                          |
+| `avenx.diagnostics.componentTagNaming` | `true`                  | Report component tags in the wrong casing.                                                    |
+| `avenx.diagnostics.typeCheck`          | `off`                   | `off`, `warning` or `error`: report TypeScript type errors in action bodies and expressions.  |
+| `avenx.diagnostics.css`                | `true`                  | Report CSS problems in stylesheet sections and `style` attributes.                            |
+| `avenx.completion.snippets`            | `true`                  | Offer snippet completions from the language server.                                           |
+| `avenx.format.enable`                  | `true`                  | Format Avenx files with Prettier and the avenx-core plugin.                                   |
+| `avenx.coreResolution`                 | `workspace`             | `workspace`: the project's `avenx-core` when supported; `bundled`: always the server's own.   |
+| `avenx.server.logLevel`                | `info`                  | `error`, `warn`, `info` or `debug`.                                                           |
+| `avenx.trace.server`                   | `off`                   | Traces the messages between VS Code and the server (`off`, `messages`, `compact`, `verbose`). |
+| `avenx.community.url`                  | `http://localhost:4200` | The Avenx Community web app, where you sign in.                                               |
+| `avenx.community.apiUrl`               | `http://localhost:3000` | The Avenx Community API that issues the session.                                              |
 
 Changing `avenx.coreResolution` or `avenx.server.logLevel` restarts the server.
 

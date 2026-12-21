@@ -46,6 +46,8 @@ export default [
         AbortController: 'readonly',
         AbortSignal: 'readonly',
         URL: 'readonly',
+        URLSearchParams: 'readonly',
+        fetch: 'readonly',
         TextEncoder: 'readonly',
         TextDecoder: 'readonly',
         globalThis: 'writable',
@@ -96,6 +98,33 @@ export default [
       'jsdoc/reject-function-type': 'off',
       'jsdoc/check-types': 'off',
       'jsdoc/escape-inline-tags': 'off',
+    },
+  },
+
+  {
+    // The Atlas webview's script runs in the browser, not in Node.
+    files: ['media/**/*.js'],
+
+    languageOptions: {
+      sourceType: 'script',
+
+      globals: {
+        window: 'readonly',
+        document: 'readonly',
+        acquireVsCodeApi: 'readonly',
+        ResizeObserver: 'readonly',
+        SVGGElement: 'readonly',
+        SVGSVGElement: 'readonly',
+        HTMLElement: 'readonly',
+        HTMLInputElement: 'readonly',
+        HTMLSelectElement: 'readonly',
+      },
+    },
+
+    rules: {
+      'jsdoc/require-jsdoc': 'off',
+      // Prettier formats it.
+      indent: 'off',
     },
   },
 
