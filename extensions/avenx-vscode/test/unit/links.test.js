@@ -22,14 +22,22 @@ const PROBLEM = {
 };
 
 describe('links: documentation', () => {
-  it('uses the page the language server named', () => {
-    const url = 'https://avenx-js.com/troubleshooting/errors#avx-w68-compiler-a11y-form-label';
-    assert.strictEqual(docsUrlFor({ code: 'AVX_W68', docsUrl: url }), url);
+  it('links an Avenx code to its own anchor on docs.avenx-js.com', () => {
+    assert.strictEqual(ERRORS_DOCS_URL, 'https://docs.avenx-js.com/troubleshooting/errors/');
+    assert.strictEqual(docsUrlFor({ code: 'AVX_W41' }), `${ERRORS_DOCS_URL}#avx_w41`);
+    assert.ok(hasSpecificDocs({ code: 'AVX_W41' }));
   });
 
-  it('finds an Avenx code on the error reference by a text fragment', () => {
-    assert.strictEqual(docsUrlFor({ code: 'AVX_W68' }), `${ERRORS_DOCS_URL}#:~:text=AVX_W68%20%E2%80%94`);
-    assert.ok(hasSpecificDocs({ code: 'AVX_W68' }));
+  it('prefers the anchor over a page an older avenx-core names', () => {
+    const stale = 'https://avenx-js.com/troubleshooting/errors#avx-w68-compiler-a11y-form-label';
+    assert.strictEqual(docsUrlFor({ code: 'AVX_W68', docsUrl: stale }), `${ERRORS_DOCS_URL}#avx_w68`);
+  });
+
+  it('uses the page the language server named for other codes', () => {
+    const url = 'https://docs.avenx-js.com/guides/eslint/';
+    assert.strictEqual(docsUrlFor({ code: 'no-unused-vars', docsUrl: url }), url);
+    const own = 'https://github.com/Avenx-JS/language-server/tree/main/packages/server#codes-of-the-server';
+    assert.strictEqual(docsUrlFor({ code: 'AVX_LS01', docsUrl: own }), own);
   });
 
   it('falls back to the reference for other codes and never follows a non-https link', () => {

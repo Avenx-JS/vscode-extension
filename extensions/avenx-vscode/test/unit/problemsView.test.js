@@ -113,7 +113,7 @@ describe('ProblemsView', () => {
     await vscode.commands.executeCommand('avenx.problems.openDocs', node);
     await vscode.commands.executeCommand('avenx.problems.reportIssue', node);
     const [docs, issue] = vscode.env.opened.map((uri) => uri.toString());
-    assert.match(docs, /troubleshooting\/errors#:~:text=AVX_E12/);
+    assert.strictEqual(docs, 'https://docs.avenx-js.com/troubleshooting/errors/#avx_e12');
     assert.match(issue, /^https:\/\/github\.com\/Avenx-JS\/avenx-js\/issues\/new\?/);
     assert.match(decodeURIComponent(issue), /src\/components\/card\.component\.js:4:9/);
   });

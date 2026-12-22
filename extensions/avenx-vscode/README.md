@@ -38,12 +38,12 @@ The Avenx logo in the activity bar opens a sidebar with three views.
   - **Fix with Copilot** ($(sparkle)): opens Copilot Chat (agent mode where available) with the file, the
     diagnostic and its documentation. Without Copilot Chat the prompt goes to the clipboard.
   - **Open Documentation** ($(book)): the diagnostic's entry in the
-    [error reference](https://avenx-js.com/troubleshooting/errors). The view's own book button opens the
-    [Avenx documentation](https://avenx-js.com).
+    [error reference](https://docs.avenx-js.com/troubleshooting/errors/). The view's own book button opens the
+    [Avenx documentation](https://docs.avenx-js.com).
   - **Report Issue on GitHub** ($(github)): a new issue in
     [Avenx-JS/avenx-js](https://github.com/Avenx-JS/avenx-js/issues), filled in with the code, message, location and
     versions. It never includes your source code; you review it before submitting.
-- **Atlas:** the compiler's semantic model of the application ([Avenx Atlas](https://avenx-js.com/core-concepts/atlas/),
+- **Atlas:** the compiler's semantic model of the application ([Avenx Atlas](https://docs.avenx-js.com/core-concepts/atlas/),
   from `avenx atlas --json`) as a graph: routes, guards, pages, components and bridges by default, and handlers,
   bindings, actions, computed values, getters, state and events at a click on their kind. Search with Enter selects
   a node; a selected node lists what it depends on and what uses it, **Focus** shows only what is within two steps,
@@ -119,7 +119,7 @@ When you trust the workspace, the server restarts and switches to the project's 
 | **Avenx: Check the Application**                         | Runs `avenx check` on the whole application (Problems view).   |
 | **Avenx: Open Atlas Graph**                              | Opens the Atlas graph in an editor tab.                        |
 | **Avenx: Reload Atlas**                                  | Loads the application model again.                             |
-| **Avenx: Open Avenx Documentation**                      | Opens avenx-js.com.                                            |
+| **Avenx: Open Avenx Documentation**                      | Opens docs.avenx-js.com.                                       |
 | **Avenx: Sign in to the Avenx Community** / **Sign out** | Browser sign-in to the community, and sign-out.                |
 
 Clicking the Avenx status bar item opens the output too.
