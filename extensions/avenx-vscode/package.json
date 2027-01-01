@@ -563,11 +563,11 @@
     "@types/node": "^20.19.43",
     "@types/vscode": "~1.91.0",
     "@vscode/test-electron": "^3.1.0",
-    "eslint": "^10.16.0",
-    "eslint-plugin-jsdoc": "^65.7.4",
-    "prettier": "^3.10.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-jsdoc": "^65.11.0",
+    "prettier": "^3.10.3",
     "typescript": "~6.0.3",
     "vscode-oniguruma": "^2.0.1",
-    "vscode-textmate": "^9.2.0"
+    "vscode-textmate": "^9.4.1"
   }
 }
